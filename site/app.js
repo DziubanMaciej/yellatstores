@@ -1,15 +1,41 @@
-// DOM wiring only; all list logic is in lib/. The URL fragment is the only state:
-// no fragment → input view, #sklep=…&lista=… → result view (see lib/share.js).
+// DOM wiring only; all list logic is in lib/ and api.js. Pages follow the URL fragment
+// (lib/route.js, docs/requirements.md §2.2). localStorage keeps only the secret and the opened
+// accounts (and, later, whether notifications are on).
 
-import { formatItem } from './lib/group.js';
-import { processList } from './lib/list.js';
+import { ApiError, createApi } from './api.js';
+import { groupItems } from './lib/group.js';
+import { formatItem, itemKey, prepareItems } from './lib/items.js';
 import { renderLayoutSvg } from './lib/map.js';
-import { decodeShare, encodeShare } from './lib/share.js';
+import { parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
+import { boughtItems, confirmCounts, currentGroup } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
 const $ = (id) => document.getElementById(id);
-let data = null;
-let shown = null; // { store, list } of the result view on screen
+const VIEWS = ['secret-view', 'accounts-view', 'missing-view', 'add-view', 'stores-view', 'shop-view'];
+const NO_CONNECTION = 'Brak połączenia, spróbuj ponownie';
+
+let data = null; // { products, recipes, stores }
+let route = { page: 'start' };
+let shopping = null; // { account, store, items, struck: Set of keys } while in a store
+let leaving = false; // confirmed leaving the store with strikes
+let listAccount = null; // whose list the Dodaj page shows
+
+const storage = {
+  get(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  },
+};
+
+const api = createApi({ fetch: (...args) => fetch(...args), secret: () => storage.get('secret', '') });
 
 async function loadData() {
   const load = async (name) => {
@@ -23,125 +49,409 @@ async function loadData() {
   return { products, recipes, stores };
 }
 
-function render() {
-  const share = decodeShare(location.hash);
-  if (share === null) {
-    showInput({ message: '' });
-  } else if (!Object.hasOwn(data.stores, share.store)) {
-    showInput({ store: '', list: share.list, message: `Nie znaleziono sklepu "${share.store}"` });
-  } else if (share.list.trim() === '') {
-    showInput({ store: share.store, list: share.list, message: '' });
-  } else {
-    showResult(share);
+function show(view, { tabs = false } = {}) {
+  for (const id of VIEWS) {
+    $(id).hidden = id !== view;
+  }
+  $('tabs').hidden = !tabs;
+  $('error').hidden = true;
+  document.body.classList.toggle('shopping', view === 'shop-view'); // full-height layout
+}
+
+function showError(message) {
+  $('error').textContent = message;
+  $('error').hidden = false;
+}
+
+// Runs an API call; on failure shows what to do and returns undefined.
+async function call(promise) {
+  try {
+    return await promise;
+  } catch (error) {
+    if (!(error instanceof ApiError)) {
+      throw error;
+    }
+    if (error.kind === 'secret') {
+      showSecret('Złe hasło');
+    } else if (error.kind === 'not-found') {
+      show('missing-view');
+    } else {
+      showError(NO_CONNECTION);
+    }
+    return undefined;
   }
 }
 
-// Fields left undefined keep what the form already holds (e.g. after the browser's Back).
-function showInput({ store, list, message }) {
-  shown = null;
-  if (store !== undefined) {
-    $('store').value = store;
+// ---- Dialogs ----
+
+// buttons: [{ label, value, primary }]. Resolves to the chosen value, or null when closed
+// (× or Back).
+function ask(text, buttons) {
+  const dialog = $('dialog');
+  $('dialog-text').textContent = text;
+  $('dialog-buttons').replaceChildren(
+    ...buttons.map((button, i) => {
+      const element = document.createElement('button');
+      element.value = String(i + 1);
+      element.textContent = button.label;
+      element.className = button.primary ? 'primary' : '';
+      return element;
+    }),
+  );
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === '' ? null : buttons[Number(dialog.returnValue) - 1].value), {
+      once: true,
+    });
+  });
+}
+
+// ---- Pages ----
+
+async function render() {
+  const next = parseRoute(location.hash);
+  if (shopping !== null && shopping.struck.size > 0 && next.page !== 'shop' && !leaving) {
+    // Leaving a store with strikes (e.g. the phone's Back): ask first.
+    const target = location.hash;
+    history.pushState(null, '', routeHash(route));
+    if (await confirmLeaving()) {
+      location.hash = target;
+    }
+    return;
   }
+  leaving = false;
+  route = next;
+  if (route.page !== 'shop') {
+    shopping = null;
+  }
+  if (storage.get('secret', '') === '') {
+    showSecret('');
+    return;
+  }
+  switch (route.page) {
+    case 'start':
+      location.replace(routeHash(startRoute(storage.get('accounts', []))));
+      return;
+    case 'accounts':
+      return showAccounts();
+    case 'add':
+      return showAdd();
+    case 'stores':
+      return showStores();
+    case 'shop':
+      return showShop();
+  }
+}
+
+function showSecret(message) {
+  $('secret-message').textContent = message;
+  $('secret-message').hidden = message === '';
+  $('secret').value = '';
+  show('secret-view');
+  $('secret').focus();
+}
+
+function showAccounts() {
+  $('accounts').replaceChildren(
+    ...storage.get('accounts', []).map((id) => {
+      const link = document.createElement('a');
+      link.href = `#${id}`;
+      link.textContent = id;
+      return link;
+    }),
+  );
+  show('accounts-view');
+}
+
+function showTabs(active) {
+  $('tab-add').href = routeHash({ page: 'add', account: route.account });
+  $('tab-shop').href = routeHash({ page: 'stores', account: route.account });
+  $('tab-add').classList.toggle('active', active === 'add');
+  $('tab-shop').classList.toggle('active', active === 'shop');
+}
+
+// Loads the account's list; remembers the account once it loaded.
+async function loadItems(account) {
+  const items = await call(api.getItems(account));
+  if (items !== undefined) {
+    storage.set('accounts', rememberAccount(storage.get('accounts', []), account));
+  }
+  return items;
+}
+
+async function showAdd() {
+  const account = route.account;
+  showTabs('add');
+  show('add-view', { tabs: true });
+  updateAddButton();
+  if (listAccount !== account) {
+    $('list').replaceChildren();
+  }
+  $('list-status').textContent = 'Wczytywanie…';
+  const items = await loadItems(account);
+  if (items !== undefined && route.page === 'add' && route.account === account) {
+    renderList(items);
+  }
+}
+
+function renderList(items) {
+  listAccount = route.account;
+  $('list-status').textContent = items.length === 0 ? 'Lista jest pusta' : '';
+  $('list').replaceChildren(
+    ...items.map((item) => {
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = formatItem(item);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `Usuń ${item.name}`);
+      remove.addEventListener('click', () => removeItem(item));
+      li.append(text, remove);
+      return li;
+    }),
+  );
+}
+
+function updateAddButton() {
+  $('add').disabled = $('add-text').value.trim() === '';
+}
+
+async function addToList() {
+  const account = route.account;
+  // One dialog per unknown name with suggestions; each pick fixes the textarea.
+  for (const { name, suggestions } of prepareItems($('add-text').value, data).unknown) {
+    const choice = await ask('Czy chodziło o?', [
+      ...suggestions.map((s) => ({ label: s, value: s, primary: true })),
+      { label: `Zostaw „${name}”`, value: name },
+    ]);
+    if (choice === null) {
+      return;
+    }
+    if (choice !== name) {
+      $('add-text').value = fixList($('add-text').value, name, choice);
+    }
+  }
+  const { items } = prepareItems($('add-text').value, data);
+  if (items.length === 0) {
+    return;
+  }
+  $('add').disabled = true;
+  const list = await call(api.addItems(account, items));
+  updateAddButton();
   if (list !== undefined) {
-    $('list').value = list;
+    $('add-text').value = '';
+    updateAddButton();
+    renderList(list);
   }
-  $('message').textContent = message;
-  $('message').hidden = message === '';
-  $('result-view').hidden = true;
-  $('input-view').hidden = false;
-  updateNext();
 }
 
-function updateNext() {
-  $('next').disabled = $('store').value === '' || $('list').value.trim() === '';
+async function removeItem(item) {
+  const choice = await ask(`Usunąć „${formatItem(item)}” z listy?`, [
+    { label: 'Usuń', value: true, primary: true },
+    { label: 'Anuluj', value: false },
+  ]);
+  if (choice) {
+    const list = await call(api.deleteItem(route.account, item.name));
+    if (list !== undefined) {
+      renderList(list);
+    }
+  }
 }
 
-function showResult(share) {
-  shown = share;
-  const store = data.stores[share.store];
-  const groups = processList(share.list, data, share.store);
+function showStores() {
+  showTabs('shop');
+  $('stores').replaceChildren(
+    ...Object.keys(data.stores).map((name) => {
+      const link = document.createElement('a');
+      link.href = routeHash({ page: 'shop', account: route.account, store: name });
+      link.textContent = name;
+      return link;
+    }),
+  );
+  show('stores-view', { tabs: true });
+}
+
+async function showShop() {
+  const { account, store } = route;
+  if (!Object.hasOwn(data.stores, store)) {
+    location.replace(routeHash({ page: 'stores', account }));
+    return;
+  }
+  showTabs('shop');
+  if (shopping?.account === account && shopping.store === store) {
+    show('shop-view', { tabs: true });
+    return;
+  }
+  $('store-name').textContent = store;
+  $('groups').replaceChildren();
+  $('map').innerHTML = '';
+  show('shop-view', { tabs: true });
+  const items = await loadItems(account);
+  if (items === undefined || route.page !== 'shop' || route.account !== account || route.store !== store) {
+    return;
+  }
+  shopping = { account, store, items, struck: new Set() };
+  renderShop();
+}
+
+function renderShop() {
+  const { store, items } = shopping;
+  const groups = groupItems(items, data.stores[store], data.products);
   const counts = new Map(groups.filter((g) => g.section !== null).map((g) => [g.section, g.items.length]));
-
-  $('store-name').textContent = share.store;
-  $('copy-status').textContent = '';
-  $('map').innerHTML = renderLayoutSvg(store, { counts });
+  $('map').innerHTML = renderLayoutSvg(data.stores[store], { counts });
   $('groups').replaceChildren(...groups.map(renderGroup));
-  $('input-view').hidden = true;
-  $('result-view').hidden = false;
+  $('finish').disabled = items.length === 0;
+  $('shop-list').scrollTop = 0;
+  updateCurrentGroup();
 }
 
 function renderGroup(group) {
   const box = document.createElement('section');
   box.className = group.section === null ? 'group unknown' : 'group';
-  if (group.section !== null) {
-    box.dataset.section = group.section;
-  }
+  box.dataset.section = group.section ?? '';
   const heading = document.createElement('h2');
   heading.textContent = group.title;
   const list = document.createElement('ul');
-  for (const item of group.items) {
+  for (const { item, reason } of group.items) {
     const li = document.createElement('li');
-    li.textContent = formatItem(item);
-    // Each suggestion links to the same list with this name replaced.
-    for (const suggestion of item.suggestions ?? []) {
-      const link = document.createElement('a');
-      link.className = 'suggestion';
-      link.href = encodeShare({ store: shown.store, list: fixList(shown.list, item.name, suggestion) });
-      link.textContent = `${suggestion}?`;
-      li.append(' ', link);
-    }
+    li.textContent = formatItem(item, reason === null ? [] : [reason]);
+    li.dataset.key = itemKey(item);
+    li.classList.toggle('struck', shopping.struck.has(itemKey(item)));
     list.append(li);
   }
   box.append(heading, list);
   return box;
 }
 
-// Linked highlight: a section with items on the map and its group in the list. Click/tap
-// toggles it; one at a time.
-function toggleHighlight(event) {
-  const target = event.target.closest('.has-items[data-section], .group[data-section]');
-  if (target === null) {
-    return;
-  }
-  const id = target.classList.contains('selected') ? null : target.dataset.section;
-  for (const element of document.querySelectorAll('#result-view [data-section]')) {
-    element.classList.toggle('selected', element.dataset.section === id);
+// The current group follows scrolling; scrolling to a tapped section suspends that until it ends.
+let scrollingTo = null;
+
+function updateCurrentGroup() {
+  const groups = [...$('groups').children];
+  const listTop = $('shop-list').getBoundingClientRect().top;
+  const tops = groups.map((g) => g.getBoundingClientRect().top - listTop + $('shop-list').scrollTop);
+  setCurrent(groups[currentGroup(tops, $('shop-list').scrollTop)]?.dataset.section ?? null);
+}
+
+function setCurrent(section) {
+  for (const element of document.querySelectorAll('#shop-view [data-section]')) {
+    element.classList.toggle('current', section !== '' && section !== null && element.dataset.section === section);
   }
 }
 
-$('store').addEventListener('change', updateNext);
-$('list').addEventListener('input', updateNext);
-$('input-view').addEventListener('submit', (event) => {
+function scrollToSection(section) {
+  const group = $('groups').querySelector(`.group[data-section="${section}"]`);
+  if (group === null) {
+    return;
+  }
+  const list = $('shop-list');
+  const top = Math.min(group.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop, list.scrollHeight - list.clientHeight);
+  setCurrent(section);
+  if (Math.abs(top - list.scrollTop) >= 1) {
+    scrollingTo = section; // no scroll (and no scrollend) when it's already there
+    list.scrollTo({ top, behavior: 'smooth' });
+  }
+}
+
+async function confirmLeaving() {
+  const choice = await ask('Wrócić do listy sklepów? Zaznaczenia zostaną utracone.', [
+    { label: 'Wróć', value: true, primary: true },
+    { label: 'Anuluj', value: false },
+  ]);
+  if (choice) {
+    leaving = true;
+  }
+  return choice === true;
+}
+
+async function finishShopping() {
+  const { account, store, items, struck } = shopping;
+  const { bought, remaining } = confirmCounts(items, struck);
+  const choice = await ask(`Kupione: ${bought}. Zostaje na liście: ${remaining}.`, [
+    { label: 'Zakończ zakupy', value: true, primary: true },
+    { label: 'Anuluj', value: false },
+  ]);
+  if (!choice) {
+    return;
+  }
+  $('finish').disabled = true;
+  const list = await call(api.finishShopping(account, store, boughtItems(items, struck)));
+  $('finish').disabled = false;
+  if (list !== undefined) {
+    shopping = null;
+    location.hash = routeHash({ page: 'add', account });
+    renderList(list); // at once, while the Dodaj page reloads it
+  }
+}
+
+// ---- Events ----
+
+$('secret-view').addEventListener('submit', (event) => {
   event.preventDefault();
-  location.hash = encodeShare({ store: $('store').value, list: $('list').value });
+  storage.set('secret', $('secret').value.trim());
+  render();
 });
-$('edit').addEventListener('click', () => {
-  const { store, list } = shown;
-  history.pushState(null, '', location.pathname + location.search);
-  showInput({ store, list, message: '' });
-});
-$('copy').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(location.href);
-    $('copy-status').textContent = 'Skopiowano';
-  } catch {
-    $('copy-status').textContent = 'Nie udało się skopiować';
+$('create-account').addEventListener('click', async () => {
+  $('create-account').disabled = true;
+  const id = await call(api.createAccount());
+  $('create-account').disabled = false;
+  if (id !== undefined) {
+    location.hash = routeHash({ page: 'add', account: id });
   }
 });
-$('map').addEventListener('click', toggleHighlight);
-$('groups').addEventListener('click', toggleHighlight);
+$('add-text').addEventListener('input', updateAddButton);
+$('add-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  addToList();
+});
+$('back-to-stores').addEventListener('click', async () => {
+  if (shopping !== null && shopping.struck.size > 0 && !(await confirmLeaving())) {
+    return;
+  }
+  location.hash = routeHash({ page: 'stores', account: route.account });
+});
+$('groups').addEventListener('click', (event) => {
+  const li = event.target.closest('li[data-key]');
+  if (li === null || shopping === null) {
+    return;
+  }
+  const key = li.dataset.key;
+  if (!shopping.struck.delete(key)) {
+    shopping.struck.add(key);
+  }
+  li.classList.toggle('struck', shopping.struck.has(key));
+});
+$('map').addEventListener('click', (event) => {
+  const section = event.target.closest('.has-items[data-section]');
+  if (section !== null) {
+    scrollToSection(section.dataset.section);
+  }
+});
+$('shop-list').addEventListener('scroll', () => {
+  if (scrollingTo === null) {
+    updateCurrentGroup();
+  }
+});
+$('shop-list').addEventListener('scrollend', () => {
+  scrollingTo = null;
+});
+$('finish').addEventListener('click', finishShopping);
 window.addEventListener('hashchange', render);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && route.page === 'add' && !$('add-view').hidden) {
+    showAdd();
+  }
+});
 
 try {
   data = await loadData();
 } catch (e) {
   $('loading').hidden = true;
-  $('error').textContent = `Nie udało się wczytać danych (${e.message}). Odśwież stronę.`;
-  $('error').hidden = false;
+  showError(`Nie udało się wczytać danych (${e.message}). Odśwież stronę.`);
   throw e;
-}
-for (const name of Object.keys(data.stores)) {
-  $('store').append(new Option(name, name));
 }
 $('loading').hidden = true;
 render();

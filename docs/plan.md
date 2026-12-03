@@ -25,7 +25,7 @@ yellatstores/
 ├── site/ ✅                  served by the Worker as static files (site/ at /, data/ at /data/)
 │   ├── index.html, style.css ✅
 │   ├── app.js ✅             DOM wiring only, no logic (rewritten: routing, tabs, dialogs)
-│   ├── api.js 🆕             fetch wrapper for /api/: secret header, errors → Polish messages
+│   ├── api.js ✅             fetch wrapper for /api/: secret header, errors → Polish messages
 │   ├── sw.js 🆕              service worker: shows push notifications, opens the account on tap
 │   ├── manifest.json, icon-*.png 🆕
 │   └── lib/                  pure ES modules, no DOM; shared with the editor and the Worker
@@ -35,12 +35,11 @@ yellatstores/
 │       ├── parse.js ✅       split input (newlines), extract quantity (now a number) + notes
 │       ├── expand.js ✅      recipe expansion
 │       ├── resolve.js ✅     name → product, product → section / unknown reason
-│       ├── items.js 🆕       text → list items to send (merge, sum, dedupe notes), item display
+│       ├── items.js ✅       text → list items to send (merge, sum, dedupe notes), item display
 │       ├── group.js ✅       group + order sections, Unknown last
-│       ├── shopping.js 🆕    bought items from strikes, confirm counts, current group from scroll positions
-│       ├── route.js 🆕       URL fragment ⇄ page (start / account list / add / stores / shop), opened-accounts list rules
+│       ├── shopping.js ✅    bought items from strikes, confirm counts, current group from scroll positions
+│       ├── route.js ✅       URL fragment ⇄ page (start / account list / add / stores / shop), opened-accounts list rules
 │       ├── suggest.js ✅     suggestions for unknown products, text with a suggestion applied
-│       └── share.js ✅ ❌    share links are gone
 ├── worker/ 🆕                never served as files
 │   ├── index.js              entry: /api/* → api.js, everything else → static assets
 │   ├── api.js                routes, secret check, request validation
@@ -237,7 +236,7 @@ Rounds 10–15. Each phase ends with `npm test` green.
 4. `route.js`: fragment ⇄ page, opened-accounts rules.
 5. Tests for each; old `list.js` tests move to the new modules (`list.js` is deleted).
 
-## Phase 12: Site UI
+## Phase 12: Site UI ✅
 1. `api.js` (secret header, 401 → ask for the secret, network errors → *Brak połączenia…*).
 2. `index.html` / `app.js` / `style.css`:
    - secret prompt, start page (jump to the only opened account), account list (*Załóż listę*), tabs;
@@ -246,7 +245,9 @@ Rounds 10–15. Each phase ends with `npm test` green.
      current-group highlight following scroll, tap map → smooth scroll, strikes, Zakończ zakupy
      dialog, empty list state.
 3. `serve.js` proxies `/api/` to the dev Worker, so the local site uses dev data.
-4. Claude checks the pages in a desktop browser on dev.
+4. Claude checks the pages in a desktop browser on dev (headless Firefox driven over WebDriver BiDi
+   from a throwaway script: add with suggestions, merge, delete, store choice, shopping with
+   strikes, scroll-follow, map tap, Back with strikes, finish, empty list, phone and PC sizes).
 
 *Done when:* 👤 the whole flow works on dev from your phone (add, see, delete, shop, confirm). You
 report anything that looks or feels wrong.
@@ -268,7 +269,7 @@ report anything that looks or feels wrong.
    your list.
 
 ## Phase 15: Go live and clean up
-1. Remove `share.js`, `list.js` and their tests and the GitHub Pages leftovers. Update CLAUDE.md
+1. Remove the GitHub Pages leftovers (`share.js` and `list.js` are already gone). Update CLAUDE.md
    and the docs.
 2. 👤 Push to master (CI deploys prod).
 3. 👤 On both phones: open the prod address, type the prod secret, create the list (one of you)

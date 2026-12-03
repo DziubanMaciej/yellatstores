@@ -1,4 +1,5 @@
-// Static server for the site, laid out as deployed: site/ at /, data/ at /data/.
+// Static server for the site, laid out as deployed: site/ at /, data/ at /data/. With apiTarget,
+// /api/ requests are passed on to that Worker (the dev one), so the local site uses dev data.
 
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -16,8 +17,12 @@ const CONTENT_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
-export function createSiteServer() {
+export function createSiteServer({ apiTarget = null } = {}) {
   return http.createServer(async (req, res) => {
+    if (apiTarget !== null && req.url.startsWith('/api/')) {
+      await proxy(req, res, apiTarget);
+      return;
+    }
     let pathname;
     try {
       pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -42,4 +47,28 @@ export function createSiteServer() {
       res.writeHead(404).end('Not found');
     }
   });
+}
+
+async function proxy(req, res, target) {
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(chunk);
+  }
+  const headers = {};
+  for (const name of ['authorization', 'content-type']) {
+    if (req.headers[name] !== undefined) {
+      headers[name] = req.headers[name];
+    }
+  }
+  try {
+    const response = await fetch(target + req.url, {
+      method: req.method,
+      headers,
+      body: chunks.length === 0 ? undefined : Buffer.concat(chunks),
+    });
+    res.writeHead(response.status, { 'content-type': response.headers.get('content-type') ?? 'text/plain' });
+    res.end(Buffer.from(await response.arrayBuffer()));
+  } catch (error) {
+    res.writeHead(502).end(`API unreachable: ${error.message}`);
+  }
 }
