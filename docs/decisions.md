@@ -143,3 +143,94 @@ Small choices made while building the editor. Each is easy to change.
 | Closeness | Edit distance (insert, delete, change, swap neighbours) on normalised names and aliases, at most about one edit per three letters (at least 1). Closest first. |
 | Recipes | Suggested too, but only for entries without a quantity or notes (otherwise the fixed entry wouldn't expand). |
 | Applying | The link is the same share link with the name replaced on every line naming it; quantities and notes stay. |
+
+## Round 10 (2026-12-03)
+
+| Topic | Decision |
+|-------|----------|
+| Backend (if needed) | If a feature needs stored state, it goes to a Cloudflare Worker + KV, reached from the site with `fetch`. Auth is a shared secret typed once per device and kept in `localStorage`; the secret is never in the repo. Chosen over Supabase (free projects pause when idle, token refresh, row-level rules). No feature uses it yet, so the "no backend" non-goal in requirements.md still stands until one is agreed. |
+| Notifications (if needed) | Web Push from the site, sent by the Cloudflare Worker (it holds the signing key and the subscriptions). Android only; no iOS support needed. Chosen over ntfy, CallMeBot and Telegram so no extra app is needed. |
+
+## Round 11 (2026-12-03): shared list with accounts
+
+The stateless site is replaced by a shared, stored shopping list. The answers so far:
+
+| Topic | Decision |
+|-------|----------|
+| Accounts | No login. An account is a link with a random id (e.g. `stores.yellatcomputers.com/3fabc981ff`), shared and bookmarked. Each phone enters the database secret once and allows notifications. |
+| List | One list per account, stored in the database. No record of who added what. Stores stay global in `data/`. |
+| Tabs | **Dodaj do listy**: add items and see what's already there (flat, in the order added). **Zrób zakupy**: pick a store and see today's grouped list + map. |
+| Merging | Quantities are summed: `3x jabłka` + `2x jabłka` → `jabłka (5x)`. No quantity counts as 1. Other notes are kept, and identical notes aren't repeated. |
+| Deleting | Each item in Dodaj has an × button. Changing a quantity = delete and re-add. |
+| Unknown products | Added as typed. In Zrób zakupy they show in Nieznane at the bottom, as today. |
+| Suggestions | Only while adding, **before saving**: an unknown name shows close-name links to fix the typed text, or you add it as typed anyway. Not shown while shopping. |
+| Recipes | Expanded when added. The ingredients go on the list with the recipe as a note and merge with existing items. |
+| Shopping | Tapping an item strikes it through, and **struck = not bought**. Confirm removes every item that isn't struck and keeps the struck ones. Strikes aren't saved anywhere: a reload loses them. |
+| Concurrent changes | Confirm only removes items that were on the shopper's screen. Items added meanwhile stay. |
+| Notifications | On items added and on shopping done. For now they go to every device on the account, **including the one that acted** (for testing; to be changed once notifications are known to work). No notification on delete. |
+| Old mode | The stateless `#sklep=…&lista=…` mode and share links are removed. |
+| Storage | Cloudflare D1 (SQLite) instead of KV: merging is read-modify-write by two people, and KV can show stale data. Supersedes the KV part of Round 10. |
+| Worker deploy | Automatic: on push to `master`, CI runs the tests, then deploys the site to GitHub Pages and uploads the Worker to Cloudflare (API token as a GitHub secret). |
+| Phone setup | Without the secret, any page asks for it once (kept in localStorage). The home page (no account id) has a *Załóż listę* button that leads to the new account link. The account page shows *Włącz powiadomienia* until this phone has notifications on. |
+
+## Round 12 (2026-12-03): shared list details
+
+| Topic | Decision |
+|-------|----------|
+| Account link | `stores.yellatcomputers.com/#3fabc981ff`: the id in the fragment, no 404 trick (the simpler option). The id is 10 random hex characters. |
+| Secret | One secret per environment (see the questions on environments), typed once per phone. It allows creating and opening any account. Account ids only keep lists apart. Wrong secret → asked again. |
+| Accounts | No names, no list of accounts, no deleting (the Cloudflare dashboard if ever needed). |
+| Dodaj form | Today's textarea syntax and a **Dodaj** button. The textarea is cleared after a successful save. The current list is shown below. |
+| Merging | As in the examples: quantities summed (none = 1), other notes kept once, recipe notes kept, unknown items merge by their normalised typed text, lines of one Dodaj merge too. |
+| Quantity display | Shown only when more than 1: `1 mleko` → `mleko`. |
+| Suggestions | A dialog *Czy chodziło o?* with a button for each suggestion and one to keep the typed name. Picking one closes the dialog and edits the textarea. Unknown names without suggestions don't stop the save. |
+| Delete | The × asks for confirmation in a dialog first. |
+| Refresh | On page open, after each save or delete, on tab switch, and when the page comes back to the foreground. No polling. |
+| Store choice | Picked each time, not remembered. A vertical list of big rectangular buttons, not a dropdown. |
+| Shopping layout | The map is pinned and always visible; only the list scrolls. The list group currently scrolled to and its section on the map are highlighted, and this follows scrolling. Tapping a section on the map scrolls the list to its group. Tapping an item toggles its strikethrough. |
+| Map and strikes | Strikes don't show on the map. Most items are never struck. |
+| Confirm | *Zakończ zakupy* opens a dialog with how many products were bought and how many stay on the list. |
+| Partial quantities | Not supported. An item is bought (removed) or struck (kept whole). |
+| Deleted while shopping | Items already gone are ignored on confirm. |
+| Empty list | Zrób zakupy shows the map as usual, no product text, and a dimmed, inactive confirm button. |
+| Notification texts | Added: *Lista zakupów* / *Dodano: jabłka (2x), mleko, chleb* (at most 5 names, then *i N więcej*). Done: *Zakupy zrobione* / *Biedronka Hynka. Zostało na liście: 2.* (or *Lista jest pusta.*). Tapping one opens the account on the Dodaj tab. |
+| Turning notifications off | Only in Android's settings. No button in the app. |
+| Install as app | Yes: a `manifest.json` with a simple icon, so the site can be added to the home screen. |
+| Worker address | `*.workers.dev`. Only the app calls it, so its address doesn't matter. |
+| Connection errors | *Brak połączenia, spróbuj ponownie*. The page keeps its state (typed text, strikes) for a retry. Offline mode stays a non-goal. |
+| Local storage | Allowed only for the secret and the notification state. The last store is **not** saved. |
+| Tests | Node tests for the Worker (SQLite via `node:sqlite` as D1, Web Push against the RFC 8291 test vectors) and for the new pure site logic. DOM wiring stays manually tested. |
+| Editor | Unchanged. It edits `data/` only. |
+
+## Round 13 (2026-12-03): shared list, technical
+
+| Topic | Decision |
+|-------|----------|
+| Parsing | The **site** parses, expands recipes and resolves names, then sends finished items. The Worker only merges, saves and notifies, and doesn't need `data/`. |
+| Item key | No ids. The normalised name is the key (each name appears once per list). Confirm sends the bought items **with the quantities seen**, and the Worker subtracts them. A row goes when nothing is left, so items added meanwhile survive. The × deletes the whole line by name. |
+| Environments | Two: **prod** and **dev**, each with its own Worker, D1 database, secret and notification keys. Dev accounts are separate from prod. |
+| Secrets file | `.secrets.json` in the repo folder, **gitignored** (the repo is public). It holds the dev secret and the Cloudflare API token. |
+| Local run | The local site talks to the **dev Worker on the real Cloudflare**. No local database server. `scripts/deploy-worker.js` uploads the current Worker to dev only. |
+| CI | Unit tests, upload to dev, live tests against dev (secret in GitHub secrets). Only if everything passes, deploy prod. |
+| Tests | `npm test` runs everything, including the live tests, and **fails** when the token or secret is missing. Unit tests still use `node:sqlite` in place of D1. |
+| Suggestions dialog | One dialog per unknown name (with suggestions), in list order. Each pick edits the textarea, and after the last one the list is saved right away. *Zostaw "x"* keeps it as typed. Closing the dialog cancels: nothing is saved, and the picks so far stay in the textarea. |
+| Shopping layout | Phone: the map pinned at the top (at most about 40% of the height), the list scrolling below. PC (800px and wider): side by side, the map pinned on the right. The current group is the topmost visible one. Tapping a highlighted section scrolls smoothly to its group. Dimmed sections and group headers do nothing. Nieznane highlights nothing on the map. |
+| Map while shopping | As today: sections with items highlighted, with count badges (all items), the rest dimmed. |
+| Changing store | A **← Sklepy** button (asks first if anything is struck). The phone's Back button does the same. |
+| Dialog texts | Delete: *Usunąć „mleko (3x)" z listy?* [Usuń] [Anuluj]. Confirm: *Kupione: 8. Zostaje na liście: 2.* [Zakończ zakupy] [Anuluj]. |
+
+## Round 14 (2026-12-03): hosting moves to Cloudflare
+
+| Topic | Decision |
+|-------|----------|
+| Hosting | Everything on Cloudflare: one Worker serves the site (`site/` + `data/` as static assets) and the API (`/api/…`). GitHub Pages is no longer used. Free (static file requests are free and unlimited). |
+| Address | `yellatstores.<account>.workers.dev` (dev: `yellatstores-dev.<account>.workers.dev`). The DNS stays at Hostinger. stores.yellatcomputers.com is retired (its CNAME record and the GitHub Pages site are removed). |
+| Deploy tool | **wrangler**, run as `npx wrangler@<pinned version>`. Approved by the user. It's never in `package.json`. |
+| Live tests | `npm test` first uploads the current code to dev, then runs the live tests against it. |
+
+## Round 15 (2026-12-03): opening the app from the home screen
+
+| Topic | Decision |
+|-------|----------|
+| Opened accounts | Each phone keeps the ids of the accounts it has opened in `localStorage`. The bare address (also where the installed app starts) opens the account directly if there's exactly one; otherwise it shows the list to choose from. Extends the Round 12 local-storage rule. |
+| Account list page | `#listy`: the opened accounts (labelled with their ids, as accounts have no names) plus *Załóż listę*. It's reachable from a **Listy** link on account pages and never jumps on its own, so a new list can still be created with one account opened. No removing from the list. |

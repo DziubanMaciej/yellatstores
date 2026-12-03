@@ -1,6 +1,9 @@
 # Data layout
 
-All data is in `data/`: three JSON files. The local editor writes them, and the site only reads them.
+All catalogue data is in `data/`: three JSON files. The local editor writes them, and the site only
+reads them (the Worker serves them at `/data/`). The shopping lists are in a database instead: see
+[Database](#database).
+
 Content (names, aliases, section names) is in Polish. Field names are in English.
 
 Shape: objects keyed by name (decided). Only store sections and decorations are arrays,
@@ -19,7 +22,7 @@ one `normalize()` function:
 
 No plurals, no inflection, no fuzzy matching. Every form you type must exist as a name or
 alias. The `fill-aliases` Claude skill helps with that (see [skills.md](skills.md)). The site
-only *suggests* close names for unknown products (requirements §2.3); it never matches them
+only *suggests* close names for unknown products (requirements §2.4); it never matches them
 on its own.
 
 ## `data/products.json`
@@ -49,7 +52,7 @@ Key = recipe name. A recipe expands into existing products. No nested recipes.
 
 ## `data/stores.json`
 
-Key = store name (shown in the site's dropdown).
+Key = store name (shown on the site's store buttons).
 
 ```json
 {
@@ -132,3 +135,70 @@ editor, and on the output of the editor tests.
 9. Product names, recipe names and their aliases can't contain `,` `;` `(` `)`. The site's
    list parser reads `( … )` as a note, so such a name could never be matched. (`,` and `;`
    were list separators until Round 8; the rule still rejects them.)
+
+## Database
+
+One Cloudflare D1 (SQLite) database per environment (prod, dev). The schema lives in
+`worker/migrations/` (applied by wrangler on deploy, and by the unit tests to a `node:sqlite`
+database).
+
+```sql
+CREATE TABLE accounts (
+  id         TEXT PRIMARY KEY,  -- 10 random hex characters
+  created_at TEXT NOT NULL      -- ISO time
+);
+
+CREATE TABLE items (
+  account  TEXT NOT NULL REFERENCES accounts(id),
+  key      TEXT NOT NULL,       -- normalize(name)
+  name     TEXT NOT NULL,       -- canonical product name, or the typed text (first spelling kept)
+  quantity INTEGER NOT NULL,    -- ≥ 1
+  added    INTEGER NOT NULL,    -- list order: when the item was first added
+  PRIMARY KEY (account, key)
+);
+
+CREATE TABLE notes (
+  account  TEXT NOT NULL,
+  key      TEXT NOT NULL,       -- the item
+  note_key TEXT NOT NULL,       -- normalize(note): identical notes are stored once
+  note     TEXT NOT NULL,       -- as first written
+  added    INTEGER NOT NULL,    -- note order
+  PRIMARY KEY (account, key, note_key)
+);
+
+CREATE TABLE subscriptions (
+  endpoint TEXT PRIMARY KEY,    -- Web Push subscription
+  account  TEXT NOT NULL REFERENCES accounts(id),
+  p256dh   TEXT NOT NULL,
+  auth     TEXT NOT NULL
+);
+```
+
+- **No item ids.** The key identifies an item within a list (merging guarantees one row per key).
+- **Adding** is one atomic batch: insert each item, or add to its quantity if the key exists;
+  insert notes, ignoring ones already there. So two phones adding at once can't lose items.
+- **Confirming shopping** is one atomic batch: subtract the quantities seen, then delete items
+  (and their notes) with nothing left. Keys no longer on the list are ignored.
+- Items whose product was later renamed in `data/` show as unknown, unless the old name is kept
+  as an alias.
+- A subscription belongs to one account. A phone subscribing to another account moves there.
+
+## API
+
+Served by the Worker under `/api/`. JSON in and out. Every request needs
+`Authorization: Bearer <secret>`, otherwise `401`. An unknown account gives `404`.
+
+An item in requests and responses: `{ "name": "jabłka", "quantity": 5, "notes": ["spaghetti"] }`
+(the quantity isn't among the notes).
+
+| Request | Body | Does | Response |
+|---------|------|------|----------|
+| `POST /api/accounts` | — | Creates an account | `{ "id": "3fabc981ff" }` |
+| `GET /api/accounts/<id>/items` | — | | `{ "items": [item…] }` in list order |
+| `POST /api/accounts/<id>/items` | `{ "items": [item…] }` (already merged by the site) | Merges them into the list; *Dodano* notification | `{ "items": [item…] }` |
+| `DELETE /api/accounts/<id>/items/<name>` | — | Removes the item with that key (no error if gone) | `{ "items": [item…] }` |
+| `POST /api/accounts/<id>/shopping` | `{ "store": "Biedronka Hynka", "bought": [{ "name", "quantity" }…] }` | Subtracts; *Zakupy zrobione* notification | `{ "items": [item…] }` |
+| `GET /api/push-key` | — | | `{ "key": "<VAPID public key>" }` |
+| `POST /api/accounts/<id>/subscriptions` | a `PushSubscription` as JSON | Saves it for this account | `{}` |
+
+Anything else under `/api/` gives `404`. Bad bodies give `400`.

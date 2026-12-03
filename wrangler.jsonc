@@ -1,0 +1,40 @@
+// Cloudflare Worker config (docs/hosting.md). Top level = prod, env.dev = dev.
+// Deploy with `node scripts/deploy.js dev|prod`, which assembles _site/ first.
+{
+  "name": "yellatstores",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "_site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yellatstores",
+      "database_id": "c0d303db-7bb9-4806-91a9-6f3a85870b05",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "env": {
+    "dev": {
+      "name": "yellatstores-dev",
+      "workers_dev": true,
+      "assets": {
+        "directory": "_site",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "yellatstores-dev",
+          "database_id": "e9a0a534-3c98-4824-8ba5-6d4fb66139b2",
+          "migrations_dir": "worker/migrations"
+        }
+      ]
+    }
+  }
+}

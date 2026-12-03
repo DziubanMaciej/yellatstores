@@ -1,7 +1,7 @@
 # Dependencies (none expected, but just in case)
 node_modules/
 
-# Pages build output, if the deploy step is ever run locally
+# Deploy build output (scripts/deploy.js)
 _site/
 
 # Personal editor / tool state
@@ -17,3 +17,9 @@ _site/
 *~
 .DS_Store
 Thumbs.db
+
+# Secrets (the repo is public): Cloudflare API token, dev secret
+.secrets.json
+
+# wrangler local state
+.wrangler/
