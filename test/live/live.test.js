@@ -5,12 +5,24 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { loadSecrets } from '../../scripts/lib/secrets.js';
 import { devUrl } from '../helpers/live.js';
 
 let base;
 before(async () => {
   base = await devUrl();
-}, { timeout: 180_000 });
+}, { timeout: 300_000 });
+
+async function api(method, path, body, secret = loadSecrets().devSecret) {
+  const response = await fetch(`${base}/api/${path}`, {
+    method,
+    headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+const item = (name, quantity = 1, notes = []) => ({ name, quantity, notes });
 
 test('the site and the data are served', async () => {
   const index = await fetch(`${base}/`);
@@ -20,7 +32,26 @@ test('the site and the data are served', async () => {
   assert.deepEqual(await stores.json(), JSON.parse(readFileSync('data/stores.json', 'utf8')));
 });
 
-test('unknown /api/ paths give 404', async () => {
-  const response = await fetch(`${base}/api/nothing`);
-  assert.equal(response.status, 404);
+test('the API needs the dev secret', async () => {
+  assert.equal((await api('POST', 'accounts', undefined, 'wrong')).status, 401);
+  assert.equal((await api('GET', 'nothing')).status, 404);
+});
+
+test('a whole list round: add, merge, delete, shop', async () => {
+  const created = await api('POST', 'accounts');
+  assert.equal(created.status, 200);
+  const id = created.body.id;
+  assert.match(id, /^[0-9a-f]{10}$/);
+
+  await api('POST', `accounts/${id}/items`, { items: [item('jabłka', 3), item('mleko', 1, ['bez laktozy']), item('chleb')] });
+  let list = await api('POST', `accounts/${id}/items`, { items: [item('Jabłka', 2), item('mleko', 1, ['spaghetti'])] });
+  assert.deepEqual(list.body.items, [item('jabłka', 5), item('mleko', 2, ['bez laktozy', 'spaghetti']), item('chleb')]);
+
+  list = await api('DELETE', `accounts/${id}/items/${encodeURIComponent('chleb')}`);
+  assert.deepEqual(list.body.items, [item('jabłka', 5), item('mleko', 2, ['bez laktozy', 'spaghetti'])]);
+
+  list = await api('POST', `accounts/${id}/shopping`, { store: 'test', bought: [{ name: 'jabłka', quantity: 5 }, { name: 'mleko', quantity: 1 }] });
+  assert.deepEqual(list.body.items, [item('mleko', 1, ['bez laktozy', 'spaghetti'])]);
+  assert.deepEqual((await api('GET', `accounts/${id}/items`)).body, list.body);
+  assert.equal((await api('POST', `accounts/${id}/items`, { items: 'x' })).status, 400);
 });

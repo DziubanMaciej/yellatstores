@@ -166,6 +166,7 @@ CREATE TABLE notes (
   PRIMARY KEY (account, key, note_key)
 );
 
+-- Added with the notifications (Phase 13):
 CREATE TABLE subscriptions (
   endpoint TEXT PRIMARY KEY,    -- Web Push subscription
   account  TEXT NOT NULL REFERENCES accounts(id),
@@ -181,6 +182,7 @@ CREATE TABLE subscriptions (
   (and their notes) with nothing left. Keys no longer on the list are ignored.
 - Items whose product was later renamed in `data/` show as unknown, unless the old name is kept
   as an alias.
+- The live tests create a fresh account on dev on every run; dev accounts are never cleaned up.
 - A subscription belongs to one account. A phone subscribing to another account moves there.
 
 ## API

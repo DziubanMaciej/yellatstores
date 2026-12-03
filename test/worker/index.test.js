@@ -1,11 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../../worker/index.js';
+import { createD1 } from '../helpers/d1.js';
 
-const env = { ASSETS: { fetch: async (request) => new Response(`asset ${new URL(request.url).pathname}`) } };
+const env = {
+  DB: createD1(),
+  SECRET: 's3cret',
+  ASSETS: { fetch: async (request) => new Response(`asset ${new URL(request.url).pathname}`) },
+};
 
-test('/api/ paths not handled yet give 404 JSON', async () => {
-  const response = await worker.fetch(new Request('https://x.test/api/nothing'), env);
+test('/api/ goes to the API', async () => {
+  const response = await worker.fetch(new Request('https://x.test/api/nothing', { headers: { authorization: 'Bearer s3cret' } }), env);
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: 'not found' });
 });

@@ -200,13 +200,13 @@ Rounds 10–15. Each phase ends with `npm test` green.
 
 **👤 marks steps you do yourself** (accounts, passwords, phones). Everything else is Claude's.
 
-## Phase 9: Cloudflare skeleton
+## Phase 9: Cloudflare skeleton ✅
 1. ✅ 👤 [hosting.md](hosting.md) steps 1–5: Cloudflare account, workers.dev subdomain, account id, API token,
    `.secrets.json` (token, account id, a dev secret you make up). About 15 minutes.
 2. ✅ `.gitignore` has `.secrets.json`.
 3. ✅ `wrangler.jsonc` with prod + dev; both D1 databases created with `npx wrangler d1 create`
    (using your token), static assets from `_site/`.
-4. Set the app secrets in Cloudflare: ✅ dev (Claude, from `.secrets.json`); 👤 prod (you type it,
+4. ✅ Set the app secrets in Cloudflare: dev (Claude, from `.secrets.json`); 👤 prod (you type it,
    it goes only into Cloudflare and your password manager).
 5. ✅ `scripts/deploy.js dev|prod`: copy `site/` + `data/` into `_site/`, apply migrations
    (`wrangler d1 migrations apply --remote`, from Phase 10), `wrangler deploy`. `scripts/lib/secrets.js`.
@@ -214,16 +214,17 @@ Rounds 10–15. Each phase ends with `npm test` green.
 7. ✅ Live test scaffold: deploy to dev, fetch `/` and `/data/stores.json`.
 8. ✅ `deploy.yml`: `npm test` with the secrets as env vars, then `node scripts/deploy.js prod`.
    `pages.yml` is deleted.
-9. 👤 [hosting.md](hosting.md) step 7: add the three GitHub secrets. Then push.
+9. ✅ 👤 [hosting.md](hosting.md) step 7: add the three GitHub secrets. Then push.
 
 *Done when:* the current (stateless) site works at the prod workers.dev address, deployed by CI.
 👤 Open it on your phone to check.
 
-## Phase 10: Worker API + database
-1. `migrations/0001_init.sql` (schema in [data_layout.md](data_layout.md#database)).
+## Phase 10: Worker API + database ✅
+1. `migrations/0001_init.sql` (schema in [data_layout.md](data_layout.md#database), without
+   subscriptions, which come with Phase 13).
 2. `test/helpers/d1.js`.
-3. `api.js` + `db.js`: secret check, accounts, items (get, merge, delete), shopping confirm,
-   subscriptions, push key. Bad bodies → 400.
+3. `api.js` + `db.js`: secret check, accounts, items (get, merge, delete), shopping confirm.
+   Bad bodies → 400. (Subscriptions and the push key moved to Phase 13.)
 4. Unit tests for every request and the merge/confirm rules (the requirements §2.4 table,
    concurrent-add example, missing keys on confirm, unknown account, wrong secret).
 5. Live tests for the same requests on dev.
@@ -252,12 +253,13 @@ Rounds 10–15. Each phase ends with `npm test` green.
 report anything that looks or feels wrong.
 
 ## Phase 13: Notifications
-1. `scripts/vapid-keys.js`. Claude generates a key pair per env and stores the private keys with
+1. `migrations/0002_subscriptions.sql`; API: `GET /api/push-key`, `POST …/subscriptions`.
+2. `scripts/vapid-keys.js`. Claude generates a key pair per env and stores the private keys with
    `wrangler secret put VAPID_PRIVATE_KEY` (no typing needed from you), public keys in `wrangler.jsonc`.
-2. `push.js` (VAPID + RFC 8291 encryption) with test vectors; `notify.js` texts with tests.
-3. Notifications on add and on shopping done, to every subscription of the account (sender
+3. `push.js` (VAPID + RFC 8291 encryption) with test vectors; `notify.js` texts with tests.
+4. Notifications on add and on shopping done, to every subscription of the account (sender
    included, for now); gone subscriptions deleted.
-4. `sw.js` (show the notification, open `#<id>` on tap) and *Włącz powiadomienia*.
+5. `sw.js` (show the notification, open `#<id>` on tap) and *Włącz powiadomienia*.
 
 *Done when:* 👤 on dev, both phones tap *Włącz powiadomienia*, and adding on one phone notifies both.
 
