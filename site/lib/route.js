@@ -1,0 +1,57 @@
+// The URL fragment ⇄ page (docs/requirements.md §2.2), and the opened-accounts rules.
+//   (none)                    start
+//   #listy                    accounts
+//   #<id>                     add      (Dodaj do listy)
+//   #<id>/zakupy              stores   (Zrób zakupy: store choice)
+//   #<id>/zakupy/<store>      shop
+
+const ACCOUNT_ID = /^[0-9a-f]{10}$/;
+
+export function parseRoute(hash) {
+  const [account, tab, store, ...rest] = hash.replace(/^#/, '').split('/');
+  if (account === 'listy' && tab === undefined) {
+    return { page: 'accounts' };
+  }
+  if (!ACCOUNT_ID.test(account ?? '') || rest.length > 0) {
+    return { page: 'start' };
+  }
+  if (tab === undefined) {
+    return { page: 'add', account };
+  }
+  if (tab !== 'zakupy') {
+    return { page: 'start' };
+  }
+  if (store === undefined || store === '') {
+    return { page: 'stores', account };
+  }
+  try {
+    return { page: 'shop', account, store: decodeURIComponent(store) };
+  } catch {
+    return { page: 'stores', account };
+  }
+}
+
+export function routeHash(route) {
+  switch (route.page) {
+    case 'accounts':
+      return '#listy';
+    case 'add':
+      return `#${route.account}`;
+    case 'stores':
+      return `#${route.account}/zakupy`;
+    case 'shop':
+      return `#${route.account}/zakupy/${encodeURIComponent(route.store)}`;
+    default:
+      return '';
+  }
+}
+
+// The opened accounts (ids, in the order first opened) with id added if it's new.
+export function rememberAccount(accounts, id) {
+  return accounts.includes(id) ? accounts : [...accounts, id];
+}
+
+// Where the start page goes: the only opened account, otherwise the account list.
+export function startRoute(accounts) {
+  return accounts.length === 1 ? { page: 'add', account: accounts[0] } : { page: 'accounts' };
+}

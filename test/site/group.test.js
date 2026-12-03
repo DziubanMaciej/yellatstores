@@ -1,56 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatItem } from '../../site/lib/group.js';
-import { processList } from '../../site/lib/list.js';
+import { groupItems } from '../../site/lib/group.js';
+import { formatItem } from '../../site/lib/items.js';
 import { sampleData } from '../helpers/sample-data.js';
 
 // Sample store sections, in order: 1 Warzywa, 2 Makarony, 3 Nabiał.
 // makaron → 2, pomidory → 1, passata → not in store, mleko unassigned.
+const item = (name, quantity = 1, notes = []) => ({ name, quantity, notes });
+const shown = (groups) => groups.map((g) => [g.section, g.title, g.items.map(({ item, reason }) => formatItem(item, reason ? [reason] : []))]);
 
-test('groups follow the store section order, keep typed order inside, and Nieznane is last', () => {
-  const text = 'xyz\nmakaron\n2 pomidory (dojrzałe)\npassata\nmleko\nmakaron (pełnoziarnisty)';
-  assert.deepEqual(processList(text, sampleData(), 'Lidl Główna'), [
-    { section: 1, title: 'Warzywa', items: [{ name: 'pomidory', notes: ['2x', 'dojrzałe'] }] },
-    { section: 2, title: 'Makarony', items: [{ name: 'makaron', notes: ['pełnoziarnisty'] }] },
-    {
-      section: null,
-      title: 'Nieznane',
-      items: [
-        { name: 'xyz', notes: ['nieznany produkt'], suggestions: [] },
-        { name: 'passata', notes: ['nie ma w tym sklepie'] },
-        { name: 'mleko', notes: ['nieprzypisany w tym sklepie'] },
-      ],
-    },
+test('groups follow the store section order, keep list order inside, and Nieznane is last', () => {
+  const data = sampleData();
+  const items = [item('xyz'), item('makaron'), item('pomidory', 2, ['dojrzałe']), item('passata'), item('mleko'), item('Makarony', 1, ['pełnoziarnisty'])];
+  assert.deepEqual(shown(groupItems(items, data.stores['Lidl Główna'], data.products)), [
+    [1, 'Warzywa', ['pomidory (2x, dojrzałe)']],
+    [2, 'Makarony', ['makaron', 'Makarony (pełnoziarnisty)']],
+    [null, 'Nieznane', ['xyz (nieznany produkt)', 'passata (nie ma w tym sklepie)', 'mleko (nieprzypisany w tym sklepie)']],
   ]);
+});
+
+test('groups hold the list items themselves, and the reason separately', () => {
+  const data = sampleData();
+  const pomidory = item('pomidory');
+  const [warzywa, nieznane] = groupItems([pomidory, item('xyz')], data.stores['Lidl Główna'], data.products);
+  assert.equal(warzywa.items[0].item, pomidory);
+  assert.equal(warzywa.items[0].reason, null);
+  assert.equal(nieznane.items[0].reason, 'nieznany produkt');
 });
 
 test('sections without items and an empty Nieznane group are left out', () => {
   const data = sampleData();
   data.stores['Lidl Główna'].products.mleko = 3;
-  assert.deepEqual(
-    processList('mleko\nspaghetti bolońskie', data, 'Lidl Główna').map((g) => [g.title, g.items.map(formatItem)]),
-    [
-      ['Warzywa', ['pomidory (spaghetti)']],
-      ['Makarony', ['makaron (spaghetti)']],
-      ['Nabiał', ['mleko']],
-      ['Nieznane', ['passata (spaghetti, nie ma w tym sklepie)']],
-    ],
-  );
-  assert.deepEqual(processList('mleko', data, 'Lidl Główna').map((g) => g.title), ['Nabiał']);
-  assert.deepEqual(processList('', data, 'Lidl Główna'), []);
-});
-
-test('items are shown as name (note, note, …)', () => {
-  assert.equal(formatItem({ name: 'mleko', notes: [] }), 'mleko');
-  assert.equal(formatItem({ name: 'mleko', notes: ['2x', 'bez laktozy'] }), 'mleko (2x, bez laktozy)');
-});
-
-test('unknown products carry suggestions; recipes only for entries without quantity or notes', () => {
-  const unknown = (text) => processList(text, sampleData(), 'Lidl Główna').at(-1).items;
-  assert.deepEqual(unknown('pomidorki\nspagetti\n2 spagetti\npassata'), [
-    { name: 'pomidorki', notes: ['nieznany produkt'], suggestions: ['pomidory'] },
-    { name: 'spagetti', notes: ['nieznany produkt'], suggestions: ['spaghetti'] },
-    { name: 'spagetti', notes: ['2x', 'nieznany produkt'], suggestions: [] },
-    { name: 'passata', notes: ['nie ma w tym sklepie'] },
-  ]);
+  const store = data.stores['Lidl Główna'];
+  assert.deepEqual(shown(groupItems([item('mleko')], store, data.products)), [[3, 'Nabiał', ['mleko']]]);
+  assert.deepEqual(groupItems([], store, data.products), []);
 });

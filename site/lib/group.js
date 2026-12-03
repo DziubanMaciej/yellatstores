@@ -1,24 +1,24 @@
-// Step 7 of the pipeline: group items by store section.
+// Shopping view: group list items by store section (docs/requirements.md §2.7).
 
-import { locate } from './resolve.js';
+import { locate, productMatcher } from './resolve.js';
 
 export const UNKNOWN_TITLE = 'Nieznane';
 
-// items: resolveEntries() results. Returns groups:
-//   { section: id | null, title, items: [{ name, notes }] }
-// Sections come in stores.json order and only when they have items. Unknown items come last,
-// in one group (section: null), with the reason as their last note; their suggestions (see
-// processList), if any, are passed along.
-export function groupItems(items, store) {
+// items: list items. Returns groups:
+//   { section: id | null, title, items: [{ item, reason }] }
+// reason is null in sections, and why the item is unknown in the Nieznane group.
+// Sections come in stores.json order and only when they have items; inside a group, items keep
+// the list order. Unknown items come last, in one group (section: null).
+export function groupItems(items, store, products) {
+  const match = productMatcher(products);
   const bySection = new Map(store.sections.map((section) => [section.id, []]));
   const unknown = [];
   for (const item of items) {
-    const place = locate(item, store);
+    const place = locate(match(item.name), store);
     if (place.unknown) {
-      const shown = { name: item.name, notes: [...item.notes, place.unknown] };
-      unknown.push(item.suggestions ? { ...shown, suggestions: item.suggestions } : shown);
+      unknown.push({ item, reason: place.unknown });
     } else {
-      bySection.get(place.section).push({ name: item.name, notes: item.notes });
+      bySection.get(place.section).push({ item, reason: null });
     }
   }
   const groups = store.sections
@@ -28,9 +28,4 @@ export function groupItems(items, store) {
     groups.push({ section: null, title: UNKNOWN_TITLE, items: unknown });
   }
   return groups;
-}
-
-// "mleko (2x, bez laktozy)"
-export function formatItem(item) {
-  return item.notes.length === 0 ? item.name : `${item.name} (${item.notes.join(', ')})`;
 }

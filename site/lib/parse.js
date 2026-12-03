@@ -37,8 +37,8 @@ export function splitEntries(text) {
     .filter((line) => line !== '');
 }
 
-// "2 mleko (bez laktozy)" → { name: 'mleko', quantity: '2x', notes: ['2x', 'bez laktozy'] }.
-// The quantity, when written, is the first note. quantity is null when none was written.
+// "2 mleko (bez laktozy)" → { name: 'mleko', quantity: 2, notes: ['bez laktozy'] }.
+// quantity is null when none was written (it then counts as 1, see items.js).
 export function parseEntry(entry) {
   const noteTexts = [];
   const rest = entry
@@ -51,19 +51,19 @@ export function parseEntry(entry) {
     .trim()
     .replace(/\s+/g, ' ');
   const { name, quantity } = parseQuantity(rest);
-  return { name, quantity, notes: quantity === null ? noteTexts : [quantity, ...noteTexts] };
+  return { name, quantity, notes: noteTexts };
 }
 
 function parseQuantity(text) {
   for (const pattern of QUANTITY_PATTERNS) {
     const match = pattern.regex.exec(text);
     if (match) {
-      return { name: match[pattern.name], quantity: `${Number(match[pattern.count])}x` };
+      return { name: match[pattern.name], quantity: Number(match[pattern.count]) };
     }
   }
   const [firstWord, ...others] = text.split(' ');
   if (others.length > 0 && NUMBER_WORDS.has(normalize(firstWord))) {
-    return { name: others.join(' '), quantity: `${NUMBER_WORDS.get(normalize(firstWord))}x` };
+    return { name: others.join(' '), quantity: NUMBER_WORDS.get(normalize(firstWord)) };
   }
   return { name: text, quantity: null };
 }

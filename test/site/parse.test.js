@@ -7,19 +7,21 @@ test('the list is split on newlines only; entries are trimmed and empty ones dro
   assert.deepEqual(splitEntries(''), []);
 });
 
+// [name, quantity, ...notes]
 const parsed = (entry) => {
-  const { name, notes } = parseEntry(entry);
-  return [name, ...notes];
+  const { name, quantity, notes } = parseEntry(entry);
+  return [name, quantity, ...notes];
 };
 
-test('every quantity form from the spec becomes the first note', () => {
+test('every quantity form from the spec becomes a number', () => {
   for (const entry of ['2 mleko', '2x mleko', '2X mleko', 'x2 mleko', '2 x mleko', 'mleko 2x', 'mleko x2']) {
-    assert.deepEqual(parsed(entry), ['mleko', '2x'], entry);
+    assert.deepEqual(parsed(entry), ['mleko', 2], entry);
   }
-  assert.deepEqual(parsed('12 jajek'), ['jajek', '12x']);
-  assert.deepEqual(parsed('1 mleko'), ['mleko', '1x']);
-  assert.deepEqual(parsed('1x mleko'), ['mleko', '1x']);
-  assert.deepEqual(parsed('2 mleko kokosowe'), ['mleko kokosowe', '2x']);
+  assert.deepEqual(parsed('12 jajek'), ['jajek', 12]);
+  assert.deepEqual(parsed('1 mleko'), ['mleko', 1]);
+  assert.deepEqual(parsed('1x mleko'), ['mleko', 1]);
+  assert.deepEqual(parsed('02 mleko'), ['mleko', 2]);
+  assert.deepEqual(parsed('2 mleko kokosowe'), ['mleko kokosowe', 2]);
 });
 
 test('Polish number words 1-10 are quantities, with or without diacritics', () => {
@@ -28,30 +30,25 @@ test('Polish number words 1-10 are quantities, with or without diacritics', () =
     ['pięć', 5], ['sześć', 6], ['siedem', 7], ['osiem', 8], ['dziewięć', 9], ['dziesięć', 10],
   ];
   for (const [word, n] of words) {
-    assert.deepEqual(parsed(`${word} jajek`), ['jajek', `${n}x`], word);
+    assert.deepEqual(parsed(`${word} jajek`), ['jajek', n], word);
   }
-  assert.deepEqual(parsed('Piec jajek'), ['jajek', '5x']);
+  assert.deepEqual(parsed('Piec jajek'), ['jajek', 5]);
 });
 
 test('forms that are not quantities stay in the name', () => {
-  assert.deepEqual(parsed('mleko 2'), ['mleko 2']);
-  assert.deepEqual(parsed('mleko 2l'), ['mleko 2l']);
-  assert.deepEqual(parsed('500g mąki'), ['500g mąki']);
-  assert.deepEqual(parsed('2 xylitol'), ['xylitol', '2x']);
-  assert.deepEqual(parsed('2'), ['2']);
-  assert.deepEqual(parsed('dwa'), ['dwa']);
-  assert.deepEqual(parsed('jedenaście jajek'), ['jedenaście jajek']);
+  assert.deepEqual(parsed('mleko 2'), ['mleko 2', null]);
+  assert.deepEqual(parsed('mleko 2l'), ['mleko 2l', null]);
+  assert.deepEqual(parsed('500g mąki'), ['500g mąki', null]);
+  assert.deepEqual(parsed('2 xylitol'), ['xylitol', 2]);
+  assert.deepEqual(parsed('2'), ['2', null]);
+  assert.deepEqual(parsed('dwa'), ['dwa', null]);
+  assert.deepEqual(parsed('jedenaście jajek'), ['jedenaście jajek', null]);
 });
 
-test('each ( ) group is a note, after the quantity; commas inside a note stay in it', () => {
-  assert.deepEqual(parsed('mleko (bez laktozy)'), ['mleko', 'bez laktozy']);
-  assert.deepEqual(parsed('2 mleko (bez laktozy)'), ['mleko', '2x', 'bez laktozy']);
-  assert.deepEqual(parsed('mleko (2l, bez laktozy) (Łaciate)'), ['mleko', '2l, bez laktozy', 'Łaciate']);
-  assert.deepEqual(parsed('mleko (tanie) 2x'), ['mleko', '2x', 'tanie']);
-  assert.deepEqual(parsed('mleko ()'), ['mleko']);
-});
-
-test('the quantity is null when none was written', () => {
-  assert.equal(parseEntry('mleko (2l)').quantity, null);
-  assert.equal(parseEntry('trzy mleka').quantity, '3x');
+test('each ( ) group is a note; commas inside a note stay in it', () => {
+  assert.deepEqual(parsed('mleko (bez laktozy)'), ['mleko', null, 'bez laktozy']);
+  assert.deepEqual(parsed('2 mleko (bez laktozy)'), ['mleko', 2, 'bez laktozy']);
+  assert.deepEqual(parsed('mleko (2l, bez laktozy) (Łaciate)'), ['mleko', null, '2l, bez laktozy', 'Łaciate']);
+  assert.deepEqual(parsed('mleko (tanie) 2x'), ['mleko', 2, 'tanie']);
+  assert.deepEqual(parsed('mleko ()'), ['mleko', null]);
 });

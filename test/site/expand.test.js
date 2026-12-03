@@ -18,7 +18,8 @@ test('a recipe name or alias becomes its ingredients, each noted with the recipe
   assert.deepEqual(expand('mleko', 'spaghetti').map((e) => e.name), ['mleko', 'pomidory', 'passata', 'makaron']);
 });
 
-test('a recipe with a quantity or notes is not expanded', () => {
+test('a recipe with a quantity (even 1) or notes is not expanded', () => {
   assert.deepEqual(expand('2 spaghetti'), [parseEntry('2 spaghetti')]);
+  assert.deepEqual(expand('1 spaghetti'), [parseEntry('1 spaghetti')]);
   assert.deepEqual(expand('spaghetti (bez sera)'), [parseEntry('spaghetti (bez sera)')]);
 });

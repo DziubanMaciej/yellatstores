@@ -40,7 +40,6 @@ yellatstores/
 │       ├── shopping.js 🆕    bought items from strikes, confirm counts, current group from scroll positions
 │       ├── route.js 🆕       URL fragment ⇄ page (start / account list / add / stores / shop), opened-accounts list rules
 │       ├── suggest.js ✅     suggestions for unknown products, text with a suggestion applied
-│       ├── list.js ✅ ❌     replaced by items.js + group.js
 │       └── share.js ✅ ❌    share links are gone
 ├── worker/ 🆕                never served as files
 │   ├── index.js              entry: /api/* → api.js, everything else → static assets
@@ -229,14 +228,14 @@ Rounds 10–15. Each phase ends with `npm test` green.
    concurrent-add example, missing keys on confirm, unknown account, wrong secret).
 5. Live tests for the same requests on dev.
 
-## Phase 11: Site logic
+## Phase 11: Site logic ✅
 1. `parse.js`: quantity becomes a number (default 1), no longer a note.
 2. `items.js`: text + data → items to send (expand, resolve, merge within the batch, sum, dedupe
    notes), plus unknown names with suggestions for the dialog; `formatItem` (quantity only when > 1).
 3. `group.js` works on stored items; `shopping.js`: bought list with quantities, the confirm
    counts, the current group from list scroll positions.
 4. `route.js`: fragment ⇄ page, opened-accounts rules.
-5. Tests for each; old `list.js` tests move to the new modules.
+5. Tests for each; old `list.js` tests move to the new modules (`list.js` is deleted).
 
 ## Phase 12: Site UI
 1. `api.js` (secret header, 401 → ask for the secret, network errors → *Brak połączenia…*).

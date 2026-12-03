@@ -12,7 +12,7 @@ export function expandRecipes(entries, recipes) {
     }
   }
   return entries.flatMap((entry) => {
-    const recipe = entry.notes.length === 0 ? byName.get(normalize(entry.name)) : undefined;
+    const recipe = entry.quantity === null && entry.notes.length === 0 ? byName.get(normalize(entry.name)) : undefined;
     if (recipe === undefined) {
       return [entry];
     }
