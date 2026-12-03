@@ -160,8 +160,11 @@ notes. `jabłka (5x, spaghetti)`, `mleko (bez laktozy)`, `chleb`.
 
 ### 2.6 Notifications (Web Push)
 
-- **Włącz powiadomienia** asks Android for permission and registers this phone's subscription
-  with the account. Then the button disappears (the state is kept in `localStorage`).
+- **Włącz powiadomienia** (on the Dodaj tab) asks Android for permission and registers this
+  phone's subscription with the account. Then the button disappears (the state is kept in
+  `localStorage`). A phone gets one account's notifications: on another account the button shows
+  again, and tapping it moves the phone there. If permission is refused, the site says
+  *Powiadomienia są zablokowane. Włącz je w ustawieniach telefonu.*
 - Turning them off is done in Android's settings. There's no button in the app.
 - **When:**
   - **Items added** (each Dodaj): title *Lista zakupów*, body *Dodano: jabłka (2x), mleko, chleb*.

@@ -5,17 +5,30 @@ import { createD1 } from '../helpers/d1.js';
 
 const SECRET = 's3cret';
 let env;
+let pushed; // [endpoint, message] sent by the fake push sender
+let waiting; // promises handed to ctx.waitUntil
 
 beforeEach(() => {
-  env = { DB: createD1(), SECRET };
+  env = { DB: createD1(), SECRET, VAPID_PUBLIC_KEY: 'BPublicKey' };
+  pushed = [];
+  waiting = [];
 });
+
+const ctx = { waitUntil: (promise) => waiting.push(promise) };
+const fakeSend = async (subscription, message) => {
+  pushed.push([subscription.endpoint, message]);
+  return 201;
+};
 
 async function call(method, path, body, { secret = SECRET, raw } = {}) {
   const headers = secret === null ? {} : { authorization: `Bearer ${secret}` };
   const response = await handleApi(
     new Request(`https://x.test/api/${path}`, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) }),
     env,
+    ctx,
+    fakeSend,
   );
+  await Promise.all(waiting);
   return { status: response.status, body: await response.json() };
 }
 
@@ -158,4 +171,52 @@ test('bad bodies give 400 and change nothing', async () => {
   assert.equal((await call('DELETE', `accounts/${id}/items/%E0%A4%A`)).status, 400);
   assert.equal((await call('DELETE', `accounts/${id}/items/%20`)).status, 400);
   assert.deepEqual((await call('GET', `accounts/${id}/items`)).body.items, [item('chleb')]);
+});
+
+const subscription = (endpoint) => ({ endpoint, expirationTime: null, keys: { p256dh: 'BKey', auth: 'Auth' } });
+
+test('the push key is public to secret holders', async () => {
+  assert.deepEqual(await call('GET', 'push-key'), { status: 200, body: { key: 'BPublicKey' } });
+  assert.equal((await call('GET', 'push-key', undefined, { secret: null })).status, 401);
+});
+
+test('adding and shopping notify every phone of the account, the sender included', async () => {
+  const id = await newAccount();
+  const other = await newAccount();
+  assert.deepEqual(await call('POST', `accounts/${id}/subscriptions`, subscription('https://push.test/me')), { status: 200, body: {} });
+  await call('POST', `accounts/${id}/subscriptions`, subscription('https://push.test/asia'));
+  await call('POST', `accounts/${other}/subscriptions`, subscription('https://push.test/someone-else'));
+
+  await call('POST', `accounts/${id}/items`, { items: [item('jabłka', 2), item('mleko')] });
+  const added = { title: 'Lista zakupów', body: 'Dodano: jabłka (2x), mleko', url: `https://x.test/#${id}` };
+  assert.deepEqual(pushed.sort(), [['https://push.test/asia', added], ['https://push.test/me', added]]);
+
+  pushed = [];
+  await call('POST', `accounts/${id}/shopping`, { store: 'Lidl Główna', bought: [{ name: 'mleko', quantity: 1 }] });
+  assert.deepEqual(pushed.map(([, m]) => m.body), ['Lidl Główna. Zostało na liście: 1.', 'Lidl Główna. Zostało na liście: 1.']);
+
+  pushed = [];
+  await call('DELETE', `accounts/${id}/items/jabłka`);
+  await call('GET', `accounts/${id}/items`);
+  await call('POST', `accounts/${id}/items`, { items: [] });
+  assert.deepEqual(pushed, []); // no notification on delete, reading, or adding nothing
+});
+
+test('subscribing again from another account moves the phone there', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  await call('POST', `accounts/${a}/subscriptions`, subscription('https://push.test/phone'));
+  await call('POST', `accounts/${b}/subscriptions`, subscription('https://push.test/phone'));
+  await call('POST', `accounts/${a}/items`, { items: [item('mleko')] });
+  assert.deepEqual(pushed, []);
+  await call('POST', `accounts/${b}/items`, { items: [item('mleko')] });
+  assert.equal(pushed.length, 1);
+});
+
+test('bad subscriptions give 400; unknown accounts 404', async () => {
+  const id = await newAccount();
+  for (const body of [{}, { endpoint: 'http://push.test/x', keys: { p256dh: 'k', auth: 'a' } }, { endpoint: 'nope', keys: { p256dh: 'k', auth: 'a' } }, { endpoint: 'https://push.test/x', keys: { p256dh: 'k' } }]) {
+    assert.equal((await call('POST', `accounts/${id}/subscriptions`, body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await call('POST', 'accounts/0123456789/subscriptions', subscription('https://push.test/x'))).status, 404);
 });

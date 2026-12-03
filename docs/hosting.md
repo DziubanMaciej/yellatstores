@@ -35,7 +35,7 @@ phone ── https://yellatstores.<subdomain>.workers.dev ──► Worker "yell
 | Cloudflare API token + account id | Lets wrangler deploy | `.secrets.json` (gitignored), GitHub secrets |
 | **dev secret** | The app password for dev | Worker secret `SECRET` (dev), `.secrets.json`, GitHub secret |
 | **prod secret** | The app password you type on your phones | Worker secret `SECRET` (prod) only, plus your password manager |
-| Notification keys (VAPID) | Sign the pushes; one pair per env | Private key: Worker secret `VAPID_PRIVATE_KEY`. Public key: `wrangler.jsonc` (it's public) |
+| Notification keys (VAPID) | Sign the pushes; one pair per env, made by `node scripts/vapid-keys.js dev\|prod` | Private key: Worker secret `VAPID_PRIVATE_KEY` (never printed). Public key: `wrangler.jsonc` (it's public). The "subject" (who sends) is the app's address, not an email, so no address ends up in the public repo |
 
 **The repo is public.** `.secrets.json` must never be committed; it's in `.gitignore`. Check with
 `git status` that it never shows up.
@@ -136,7 +136,9 @@ password: never paste it into chat, an issue or a commit.
 Claude does this part with you (Phase 9/13), using the token from `.secrets.json`:
 - `npx wrangler d1 create yellatstores` and `… yellatstores-dev`; their ids go into
   `wrangler.jsonc`.
-- `node scripts/vapid-keys.js` twice (prod, dev); the public keys go into `wrangler.jsonc`.
+- ✅ `node scripts/vapid-keys.js dev` and `… prod`: the private keys go straight into the Worker
+  secrets, the public keys into `wrangler.jsonc`. Running it again makes new keys, and every phone
+  then has to tap *Włącz powiadomienia* again.
 - For each env: `npx wrangler secret put SECRET` and `… VAPID_PRIVATE_KEY` (`--env=""` for prod, `--env dev`
   for dev). You type the prod secret yourself; it isn't stored anywhere in the repo folder.
 

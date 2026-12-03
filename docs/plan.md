@@ -26,7 +26,7 @@ yellatstores/
 │   ├── index.html, style.css ✅
 │   ├── app.js ✅             DOM wiring only, no logic (rewritten: routing, tabs, dialogs)
 │   ├── api.js ✅             fetch wrapper for /api/: secret header, errors → Polish messages
-│   ├── sw.js 🆕              service worker: shows push notifications, opens the account on tap
+│   ├── sw.js ✅              service worker: shows push notifications, opens the account on tap
 │   ├── manifest.json, icon-*.png 🆕
 │   └── lib/                  pure ES modules, no DOM; shared with the editor and the Worker
 │       ├── normalize.js ✅   normalize(), compareNames() (Polish alphabetical order)
@@ -252,16 +252,18 @@ Rounds 10–15. Each phase ends with `npm test` green.
 *Done when:* 👤 the whole flow works on dev from your phone (add, see, delete, shop, confirm). You
 report anything that looks or feels wrong.
 
-## Phase 13: Notifications
-1. `migrations/0002_subscriptions.sql`; API: `GET /api/push-key`, `POST …/subscriptions`.
-2. `scripts/vapid-keys.js`. Claude generates a key pair per env and stores the private keys with
+## Phase 13: Notifications (code ✅, waiting for the phone test)
+1. ✅ `migrations/0002_subscriptions.sql`; API: `GET /api/push-key`, `POST …/subscriptions`.
+2. ✅ `scripts/vapid-keys.js`. Claude generates a key pair per env and stores the private keys with
    `wrangler secret put VAPID_PRIVATE_KEY` (no typing needed from you), public keys in `wrangler.jsonc`.
-3. `push.js` (VAPID + RFC 8291 encryption) with test vectors; `notify.js` texts with tests.
-4. Notifications on add and on shopping done, to every subscription of the account (sender
+3. ✅ `push.js` (VAPID + RFC 8291 encryption) with test vectors; `notify.js` texts with tests.
+4. ✅ Notifications on add and on shopping done, to every subscription of the account (sender
    included, for now); gone subscriptions deleted.
-5. `sw.js` (show the notification, open `#<id>` on tap) and *Włącz powiadomienia*.
+5. ✅ `sw.js` (show the notification, open `#<id>` on tap) and *Włącz powiadomienia*.
 
 *Done when:* 👤 on dev, both phones tap *Włącz powiadomienia*, and adding on one phone notifies both.
+(The encryption matches the RFC 8291 example exactly; a full round trip couldn't be automated,
+because headless Firefox can't reach Mozilla's push service from the dev machine.)
 
 ## Phase 14: Install as an app
 1. `manifest.json` + a simple generated PNG icon (192 and 512 px).

@@ -1,6 +1,6 @@
 // DOM wiring only; all list logic is in lib/ and api.js. Pages follow the URL fragment
-// (lib/route.js, docs/requirements.md §2.2). localStorage keeps only the secret and the opened
-// accounts (and, later, whether notifications are on).
+// (lib/route.js, docs/requirements.md §2.2). localStorage keeps only the secret, the opened
+// accounts, and which account this phone gets notifications for.
 
 import { ApiError, createApi } from './api.js';
 import { groupItems } from './lib/group.js';
@@ -185,6 +185,7 @@ async function showAdd() {
   showTabs('add');
   show('add-view', { tabs: true });
   updateAddButton();
+  updateNotificationsButton();
   if (listAccount !== account) {
     $('list').replaceChildren();
   }
@@ -260,6 +261,44 @@ async function removeItem(item) {
     }
   }
 }
+
+// ---- Notifications (docs/requirements.md §2.6) ----
+
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+// Shown until this phone gets this account's notifications (a phone gets one account's).
+function updateNotificationsButton() {
+  $('notifications').hidden = !pushSupported || (Notification.permission === 'granted' && storage.get('notifications', null) === route.account);
+}
+
+async function enableNotifications() {
+  const account = route.account;
+  if ((await Notification.requestPermission()) !== 'granted') {
+    showError('Powiadomienia są zablokowane. Włącz je w ustawieniach telefonu.');
+    return;
+  }
+  const key = await call(api.pushKey());
+  if (key === undefined) {
+    return;
+  }
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (subscription !== null && base64Url(subscription.options.applicationServerKey) !== key) {
+      await subscription.unsubscribe(); // made with old keys
+      subscription = null;
+    }
+    subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    if ((await call(api.subscribe(account, subscription.toJSON()))) !== undefined) {
+      storage.set('notifications', account);
+      updateNotificationsButton();
+    }
+  } catch (error) {
+    showError(`Nie udało się włączyć powiadomień (${error.message}).`);
+  }
+}
+
+const base64Url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function showStores() {
   showTabs('shop');
@@ -403,6 +442,7 @@ $('create-account').addEventListener('click', async () => {
   }
 });
 $('add-text').addEventListener('input', updateAddButton);
+$('notifications').addEventListener('click', enableNotifications);
 $('add-form').addEventListener('submit', (event) => {
   event.preventDefault();
   addToList();
@@ -454,4 +494,7 @@ try {
   throw e;
 }
 $('loading').hidden = true;
+if (pushSupported) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 render();

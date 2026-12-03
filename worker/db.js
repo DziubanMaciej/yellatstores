@@ -76,3 +76,15 @@ export async function confirmShopping(db, account, bought) {
     db.prepare('DELETE FROM items WHERE account = ? AND quantity <= 0').bind(account),
   ]);
 }
+
+// A phone's subscription belongs to one account; subscribing again (e.g. from another account)
+// moves it there.
+export async function saveSubscription(db, account, { endpoint, keys }) {
+  await db
+    .prepare(
+      `INSERT INTO subscriptions (endpoint, account, p256dh, auth) VALUES (?, ?, ?, ?)
+       ON CONFLICT (endpoint) DO UPDATE SET account = excluded.account, p256dh = excluded.p256dh, auth = excluded.auth`,
+    )
+    .bind(endpoint, account, keys.p256dh, keys.auth)
+    .run();
+}

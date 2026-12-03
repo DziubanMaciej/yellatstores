@@ -1,6 +1,11 @@
-// The API under /api/ (docs/data_layout.md#api). env: { DB, SECRET }.
+// The API under /api/ (docs/data_layout.md#api).
+// env: { DB, SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT }. ctx.waitUntil keeps the
+// Worker alive for the notifications after the response. send(subscription, message) is the
+// push sender (replaced in tests).
 
-import { accountExists, addItems, confirmShopping, createAccount, deleteItem, listItems } from './db.js';
+import { accountExists, addItems, confirmShopping, createAccount, deleteItem, listItems, saveSubscription } from './db.js';
+import { addedMessage, notifyAccount, shoppingDoneMessage } from './notify.js';
+import { sendPush } from './push.js';
 
 const ACCOUNT_ID = /^[0-9a-f]{10}$/;
 
@@ -11,12 +16,13 @@ class HttpError extends Error {
   }
 }
 
-export async function handleApi(request, env) {
+export async function handleApi(request, env, ctx, send = defaultSender(env)) {
   try {
     if (!authorized(request, env.SECRET)) {
       throw new HttpError(401, 'wrong secret');
     }
-    return Response.json(await route(request, env.DB));
+    const notify = (account, message) => ctx.waitUntil(notifyAccount(env.DB, account, message, send));
+    return Response.json(await route(request, env, notify));
   } catch (error) {
     if (error instanceof HttpError) {
       return Response.json({ error: error.message }, { status: error.status });
@@ -25,29 +31,51 @@ export async function handleApi(request, env) {
   }
 }
 
-async function route(request, db) {
-  const parts = new URL(request.url).pathname.split('/').slice(2); // after "/api/"
+const defaultSender = (env) => (subscription, message) =>
+  sendPush(subscription, message, {
+    vapid: { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },
+    subject: env.VAPID_SUBJECT,
+  });
+
+async function route(request, env, notify) {
+  const db = env.DB;
+  const url = new URL(request.url);
+  const parts = url.pathname.split('/').slice(2); // after "/api/"
   const method = request.method;
   if (parts.length === 1 && parts[0] === 'accounts' && method === 'POST') {
     return { id: await newAccount(db) };
+  }
+  if (parts.length === 1 && parts[0] === 'push-key' && method === 'GET') {
+    return { key: env.VAPID_PUBLIC_KEY };
   }
   if (parts[0] !== 'accounts' || parts.length < 3 || !ACCOUNT_ID.test(parts[1])) {
     throw new HttpError(404, 'not found');
   }
   const account = parts[1];
   const action = parts.slice(2);
+  const accountUrl = `${url.origin}/#${account}`;
   let change;
+  let after = null; // a notification to send once the change is made
   if (action.length === 1 && action[0] === 'items' && method === 'GET') {
     change = null;
   } else if (action.length === 1 && action[0] === 'items' && method === 'POST') {
     const { items } = await readBody(request, { items: isItemList });
     change = () => addItems(db, account, items);
+    after = items.length === 0 ? null : () => addedMessage(items, accountUrl);
   } else if (action.length === 2 && action[0] === 'items' && method === 'DELETE') {
     const name = decodeName(action[1]);
     change = () => deleteItem(db, account, name);
   } else if (action.length === 1 && action[0] === 'shopping' && method === 'POST') {
-    const { bought } = await readBody(request, { store: isText, bought: isBoughtList });
+    const { store, bought } = await readBody(request, { store: isText, bought: isBoughtList });
     change = () => confirmShopping(db, account, bought);
+    after = (list) => shoppingDoneMessage(store, list.length, accountUrl);
+  } else if (action.length === 1 && action[0] === 'subscriptions' && method === 'POST') {
+    const subscription = await readBody(request, { endpoint: isPushEndpoint, keys: isPushKeys });
+    if (!(await accountExists(db, account))) {
+      throw new HttpError(404, 'no such account');
+    }
+    await saveSubscription(db, account, subscription);
+    return {};
   } else {
     throw new HttpError(404, 'not found');
   }
@@ -55,7 +83,11 @@ async function route(request, db) {
     throw new HttpError(404, 'no such account');
   }
   await change?.();
-  return { items: await listItems(db, account) };
+  const list = await listItems(db, account);
+  if (after !== null) {
+    notify(account, after(list));
+  }
+  return { items: list };
 }
 
 // Constant-time comparison, so the secret can't be guessed from response times.
@@ -115,4 +147,12 @@ const isCount = (value) => Number.isSafeInteger(value) && value > 0;
 const isItemList = (value) =>
   Array.isArray(value) &&
   value.every((item) => isText(item?.name) && isCount(item.quantity) && Array.isArray(item.notes) && item.notes.every(isText));
+const isPushEndpoint = (value) => {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+const isPushKeys = (value) => isText(value?.p256dh) && isText(value.auth);
 const isBoughtList = (value) => Array.isArray(value) && value.every((item) => isText(item?.name) && isCount(item.quantity));

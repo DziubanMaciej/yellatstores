@@ -10,7 +10,7 @@ const env = {
 };
 
 test('/api/ goes to the API', async () => {
-  const response = await worker.fetch(new Request('https://x.test/api/nothing', { headers: { authorization: 'Bearer s3cret' } }), env);
+  const response = await worker.fetch(new Request('https://x.test/api/nothing', { headers: { authorization: 'Bearer s3cret' } }), env, { waitUntil() {} });
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: 'not found' });
 });

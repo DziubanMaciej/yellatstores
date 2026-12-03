@@ -10,6 +10,12 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  // Notifications: the public half of the VAPID key pair (the private half is the Worker secret
+  // VAPID_PRIVATE_KEY, see scripts/vapid-keys.js) and who sends them.
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BIgZVumY7LYSr4f9_0N3xmuKerixhWNfCUyHaiqQ1as5Xwh9StGYwF0Ajn2yLhddbyvKhy7qJJsgGxvbTs0ydws",
+    "VAPID_SUBJECT": "https://yellatstores.dziuban-maciej.workers.dev"
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -26,6 +32,10 @@
         "directory": "_site",
         "binding": "ASSETS",
         "run_worker_first": ["/api/*"]
+      },
+      "vars": {
+        "VAPID_PUBLIC_KEY": "BJrqJt6YP3qs15AFYqV0p_AY4XH29tpoCMlVZ1CBfJ3pTqLKkXwMBEbbLsdB90QPskpPx2sy6dQ3brRsb7lR1j4",
+        "VAPID_SUBJECT": "https://yellatstores-dev.dziuban-maciej.workers.dev"
       },
       "d1_databases": [
         {

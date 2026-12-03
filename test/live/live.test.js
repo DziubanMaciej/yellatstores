@@ -55,3 +55,13 @@ test('a whole list round: add, merge, delete, shop', async () => {
   assert.deepEqual((await api('GET', `accounts/${id}/items`)).body, list.body);
   assert.equal((await api('POST', `accounts/${id}/items`, { items: 'x' })).status, 400);
 });
+
+test('notification endpoints: the push key, and subscribing (an unreachable phone does not break adding)', async () => {
+  const { body } = await api('GET', 'push-key');
+  assert.match(body.key, /^B[A-Za-z0-9_-]{86}$/); // uncompressed P-256 public key, base64url
+  const id = (await api('POST', 'accounts')).body.id;
+  const subscription = { endpoint: 'https://push.invalid/live-test', keys: { p256dh: 'BKey', auth: 'Auth' } };
+  assert.deepEqual(await api('POST', `accounts/${id}/subscriptions`, subscription), { status: 200, body: {} });
+  const list = await api('POST', `accounts/${id}/items`, { items: [item('mleko')] });
+  assert.deepEqual(list, { status: 200, body: { items: [item('mleko')] } });
+});

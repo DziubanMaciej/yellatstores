@@ -166,7 +166,7 @@ CREATE TABLE notes (
   PRIMARY KEY (account, key, note_key)
 );
 
--- Added with the notifications (Phase 13):
+-- worker/migrations/0002_subscriptions.sql:
 CREATE TABLE subscriptions (
   endpoint TEXT PRIMARY KEY,    -- Web Push subscription
   account  TEXT NOT NULL REFERENCES accounts(id),

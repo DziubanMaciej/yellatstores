@@ -139,7 +139,12 @@ button:disabled {
   font-size: 0.9rem;
 }
 
-/* Dodaj do listy: the list with × buttons */
+/* Dodaj do listy */
+.notifications {
+  margin-bottom: 12px;
+}
+
+/* The list with × buttons */
 .list {
   list-style: none;
   margin: 0;

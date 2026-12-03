@@ -15,13 +15,15 @@ function fakeFetch(status = 200, body = { items: [] }) {
 const item = { name: 'mleko', quantity: 2, notes: [] };
 
 test('each call sends the secret and the right request', async () => {
-  const { fetch, calls } = fakeFetch(200, { items: [item], id: '3fabc981ff' });
+  const { fetch, calls } = fakeFetch(200, { items: [item], id: '3fabc981ff', key: 'BKey' });
   const api = createApi({ fetch, secret: () => 'pass' });
   assert.equal(await api.createAccount(), '3fabc981ff');
   assert.deepEqual(await api.getItems('3fabc981ff'), [item]);
   await api.addItems('3fabc981ff', [item]);
   await api.deleteItem('3fabc981ff', 'sok 100%/jabłko');
   await api.finishShopping('3fabc981ff', 'Lidl', [{ name: 'mleko', quantity: 2 }]);
+  assert.equal(await api.pushKey(), 'BKey');
+  await api.subscribe('3fabc981ff', { endpoint: 'https://push.test/x', keys: { p256dh: 'k', auth: 'a' } });
   assert.deepEqual(
     calls.map((c) => [c.method, c.url, c.body]),
     [
@@ -30,6 +32,8 @@ test('each call sends the secret and the right request', async () => {
       ['POST', '/api/accounts/3fabc981ff/items', { items: [item] }],
       ['DELETE', '/api/accounts/3fabc981ff/items/sok%20100%25%2Fjab%C5%82ko', undefined],
       ['POST', '/api/accounts/3fabc981ff/shopping', { store: 'Lidl', bought: [{ name: 'mleko', quantity: 2 }] }],
+      ['GET', '/api/push-key', undefined],
+      ['POST', '/api/accounts/3fabc981ff/subscriptions', { endpoint: 'https://push.test/x', keys: { p256dh: 'k', auth: 'a' } }],
     ],
   );
   assert.ok(calls.every((c) => c.headers.authorization === 'Bearer pass'));

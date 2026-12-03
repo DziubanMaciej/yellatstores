@@ -40,5 +40,7 @@ export function createApi({ fetch, secret }) {
     addItems: (account, list) => items(request('POST', `accounts/${account}/items`, { items: list })),
     deleteItem: (account, name) => items(request('DELETE', `accounts/${account}/items/${encodeURIComponent(name)}`)),
     finishShopping: (account, store, bought) => items(request('POST', `accounts/${account}/shopping`, { store, bought })),
+    pushKey: async () => (await request('GET', 'push-key')).key,
+    subscribe: (account, subscription) => request('POST', `accounts/${account}/subscriptions`, subscription),
   };
 }
