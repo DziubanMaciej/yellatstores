@@ -14,13 +14,14 @@ export function confirmCounts(items, struck) {
   return { bought, remaining: items.length - bought };
 }
 
-// Index of the current group: the topmost one in the visible part of the list, i.e. the last
-// group starting at or above the list's visible top. tops: each group's top, in the same units
-// as scrollTop. Before any scrolling that's the first group; -1 when there are no groups.
-export function currentGroup(tops, scrollTop) {
+// Index of the current group: the one at the middle of the list's visible area, i.e. the last
+// group starting at or above that line. tops: each group's top; middle: scrollTop + half the
+// visible height (same units). The first group when the line is above all of them; -1 when
+// there are no groups.
+export function currentGroup(tops, middle) {
   let current = tops.length > 0 ? 0 : -1;
   tops.forEach((top, i) => {
-    if (top <= scrollTop + 1) {
+    if (top <= middle + 1) {
       current = i;
     }
   });

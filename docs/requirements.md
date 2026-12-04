@@ -207,11 +207,12 @@ Picked every time, never remembered.
 - **Layout**: the map is **pinned and always visible**; only the list scrolls.
   - Phones: the map at the top, taking at most about 32% of the screen height, the list below.
   - Screens 800px and wider: side by side, the list on the left, the map on the right.
-- **Current group**: the topmost group in the visible part of the list. It is highlighted
-  together with its section on the map, and this follows scrolling. Before any scrolling it's the
-  first group. While Nieznane is the current group, nothing is highlighted on the map.
+- **Current group**: the group at the **middle** of the list's visible area. It is highlighted
+  together with its section on the map, and this follows scrolling. When the middle line is above
+  every group, it's the first group. While Nieznane is the current group, nothing is highlighted on
+  the map.
 - **Tapping a highlighted section** on the map scrolls the list smoothly so that its group is at
-  the top, and it becomes current. Tapping a dimmed section or a group header does nothing.
+  the top, and it becomes current until you scroll yourself. Tapping a dimmed section or a group header does nothing.
 - **Zakończ zakupy** button at the bottom of the list. It asks first: *Kupione: 8. Zostaje na
   liście: 2.* [Zakończ zakupy] [Anuluj]. Then:
   - Every item **not struck** counts as bought. The Worker subtracts the **quantities that were on

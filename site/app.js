@@ -369,10 +369,11 @@ function renderGroup(group) {
 let scrollingTo = null;
 
 function updateCurrentGroup() {
+  const list = $('shop-list');
   const groups = [...$('groups').children];
-  const listTop = $('shop-list').getBoundingClientRect().top;
-  const tops = groups.map((g) => g.getBoundingClientRect().top - listTop + $('shop-list').scrollTop);
-  setCurrent(groups[currentGroup(tops, $('shop-list').scrollTop)]?.dataset.section ?? null);
+  const listTop = list.getBoundingClientRect().top;
+  const tops = groups.map((g) => g.getBoundingClientRect().top - listTop + list.scrollTop);
+  setCurrent(groups[currentGroup(tops, list.scrollTop + list.clientHeight / 2)]?.dataset.section ?? null);
 }
 
 function setCurrent(section) {

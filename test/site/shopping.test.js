@@ -22,7 +22,7 @@ test('the confirm dialog counts lines bought and lines staying', () => {
   assert.deepEqual(confirmCounts([], new Set()), { bought: 0, remaining: 0 });
 });
 
-test('the current group is the last one starting at or above the visible top', () => {
+test('the current group is the last one starting at or above the middle line', () => {
   const tops = [0, 120, 300];
   assert.equal(currentGroup(tops, 0), 0);
   assert.equal(currentGroup(tops, 118.9), 0);

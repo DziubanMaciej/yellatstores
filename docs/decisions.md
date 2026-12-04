@@ -241,3 +241,4 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 |-------|----------|
 | Delete notification | Deleting an item notifies too: *Usunięto: mleko (3x)*. Supersedes "No notification on delete" (Round 11). |
 | Map on phones | At most 32% of the screen height (80% of the earlier 40%). |
+| Current group | The group at the middle of the list's visible area, not the topmost one. A section tapped on the map stays current until the user scrolls. |
