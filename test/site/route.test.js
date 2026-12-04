@@ -7,7 +7,8 @@ const id = '3fabc981ff';
 test('fragments map to pages and back', () => {
   const routes = [
     ['', { page: 'start' }],
-    ['#listy', { page: 'accounts' }],
+    ['#ustawienia', { page: 'settings', account: null }],
+    [`#${id}/ustawienia`, { page: 'settings', account: id }],
     [`#${id}`, { page: 'add', account: id }],
     [`#${id}/zakupy`, { page: 'stores', account: id }],
     [`#${id}/zakupy/Lidl%20G%C5%82%C3%B3wna`, { page: 'shop', account: id, store: 'Lidl Główna' }],
@@ -20,7 +21,7 @@ test('fragments map to pages and back', () => {
 });
 
 test('anything else is the start page; a broken store name is the store choice', () => {
-  for (const hash of ['#', '#xyz', '#3FABC981FF', `#${id}/other`, `#${id}/zakupy/a/b`, '#listy/x', `#${id}0`]) {
+  for (const hash of ['#', '#xyz', '#3FABC981FF', `#${id}/other`, `#${id}/zakupy/a/b`, '#ustawienia/x', `#${id}/ustawienia/x`, '#listy', `#${id}0`]) {
     assert.deepEqual(parseRoute(hash), { page: 'start' }, hash);
   }
   assert.deepEqual(parseRoute(`#${id}/zakupy/`), { page: 'stores', account: id });
@@ -40,8 +41,8 @@ test('opened accounts stored as bare ids by older versions still read', () => {
   assert.deepEqual(openedAccounts('junk'), []);
 });
 
-test('the start page opens the only account, otherwise the account list', () => {
+test('the start page opens the only account, otherwise settings', () => {
   assert.deepEqual(startRoute([{ id, name: 'Dom' }]), { page: 'add', account: id });
-  assert.deepEqual(startRoute([]), { page: 'accounts' });
-  assert.deepEqual(startRoute([{ id, name: null }, { id: 'aaaaaaaaaa', name: null }]), { page: 'accounts' });
+  assert.deepEqual(startRoute([]), { page: 'settings', account: null });
+  assert.deepEqual(startRoute([{ id, name: null }, { id: 'aaaaaaaaaa', name: null }]), { page: 'settings', account: null });
 });

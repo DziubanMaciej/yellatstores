@@ -11,7 +11,7 @@ import { boughtItems, confirmMessage, currentGroup } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = ['secret-view', 'accounts-view', 'missing-view', 'add-view', 'stores-view', 'shop-view'];
+const VIEWS = ['secret-view', 'settings-view', 'missing-view', 'add-view', 'stores-view', 'shop-view'];
 const NO_CONNECTION = 'Brak połączenia, spróbuj ponownie';
 
 let data = null; // { products, recipes, stores }
@@ -137,8 +137,8 @@ async function render() {
     case 'start':
       location.replace(routeHash(startRoute(accounts())));
       return;
-    case 'accounts':
-      return showAccounts();
+    case 'settings':
+      return showSettings();
     case 'add':
       return showAdd();
     case 'stores':
@@ -156,24 +156,33 @@ function showSecret(message) {
   $('secret').focus();
 }
 
-function showAccounts() {
+// Settings: the lists (switch, create), and more below. From a list, the tabs stay visible.
+function showSettings() {
   $('accounts').replaceChildren(
     ...accounts().map(({ id, name }) => {
       const link = document.createElement('a');
       link.href = `#${id}`;
       link.textContent = name ?? id;
+      link.classList.toggle('current', id === route.account);
       return link;
     }),
   );
   $('new-list-message').hidden = true;
-  show('accounts-view');
+  if (route.account === null) {
+    show('settings-view');
+  } else {
+    showTabs('settings');
+    show('settings-view', { tabs: true });
+  }
 }
 
 function showTabs(active) {
   $('tab-add').href = routeHash({ page: 'add', account: route.account });
   $('tab-shop').href = routeHash({ page: 'stores', account: route.account });
+  $('tab-settings').href = routeHash({ page: 'settings', account: route.account });
   $('tab-add').classList.toggle('active', active === 'add');
   $('tab-shop').classList.toggle('active', active === 'shop');
+  $('tab-settings').classList.toggle('active', active === 'settings');
 }
 
 const accounts = () => openedAccounts(storage.get('accounts', []));

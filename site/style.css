@@ -133,10 +133,23 @@ button:disabled {
   border-bottom-color: var(--accent);
 }
 
-.tabs .other-lists {
+.tabs .settings-link {
   margin-left: auto;
-  font-weight: 400;
-  font-size: 0.9rem;
+  display: flex;
+  padding: 8px 6px;
+}
+
+.big-buttons a.current {
+  border-color: var(--accent);
+}
+
+.settings h2 {
+  font-size: 1.1rem;
+  margin: 16px 0 4px;
+}
+
+.settings h2:first-child {
+  margin-top: 0;
 }
 
 /* Dodaj do listy */

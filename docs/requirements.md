@@ -55,7 +55,7 @@ should look good on a PC too.
   *pimpki*); a taken name gives *Lista o tej nazwie już istnieje*. You share the link and bookmark
   it. There's no renaming in the app, no list of all accounts and no deleting (the Cloudflare
   dashboard if ever needed).
-- An unknown account id shows *Nie znaleziono listy* and a link to the account list (`#listy`).
+- An unknown account id shows *Nie znaleziono listy* and a link to settings (`#ustawienia`).
 
 **`localStorage`** holds only the secret, whether notifications are on for this phone, and the
 **opened accounts** (id and name of each account this phone has opened, in the order first
@@ -66,15 +66,16 @@ opened). Nothing else
 
 | URL fragment | Page |
 |--------------|------|
-| none | **Start**: with exactly one opened account, goes straight to it (replacing the history entry). Otherwise shows the account list (below). |
-| `#listy` | **Account list**: the opened accounts as big buttons (labelled with their names; the id for lists without one), and a *Nowa lista* form (name + *Załóż listę*) that creates an account and goes to its link, to bookmark and send. Never jumps on its own. |
+| none | **Start**: with exactly one opened account, goes straight to it (replacing the history entry). Otherwise shows settings (below), to pick or create a list. |
+| `#ustawienia`, `#<id>/ustawienia` | **Settings** (*Ustawienia*, §2.10): the opened lists as big buttons (labelled with their names; the id for lists without one; the open one outlined), and a *Nowa lista* form (name + *Załóż listę*) that creates an account and goes to its link, to bookmark and send. Never jumps on its own. |
 | `#<id>` | **Dodaj do listy** tab (the default). |
 | `#<id>/zakupy` | **Zrób zakupy** tab: the store choice. |
 | `#<id>/zakupy/<store>` | **Zrób zakupy**: shopping in that store (store name `encodeURIComponent`-ed). |
 
 - An account is added to the opened accounts the first time it loads successfully on this phone.
   There's no removing from the list.
-- The two tabs are always at the top of an account page, with a small **Listy** link to `#listy`.
+- The two tabs are always at the top of an account page, with a **cog icon** at the right that
+  opens settings. Changing lists is rare, so it lives there rather than in plain sight.
 - Each step adds a history entry, so the phone's Back button works.
 - An unknown store name in the URL shows the store choice.
 - The account page shows a **Włącz powiadomienia** button until this phone has notifications on
@@ -243,6 +244,11 @@ text, strikes), so you can retry. No offline mode.
 The site has a `manifest.json` and a simple icon, so Chrome can add it to the home screen, where it
 opens full screen like an app. The installed app always starts at the bare address (no account
 id), so the start page (§2.2) takes you to your list.
+
+### 2.10 Settings
+
+Opened with the cog (or from the start page). Sections:
+- **Listy**: switch to another opened list, or create one (§2.2).
 
 ## 3. Worker
 

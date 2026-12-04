@@ -1,22 +1,26 @@
 // The URL fragment ⇄ page (docs/requirements.md §2.2), and the opened-accounts rules.
 //   (none)                    start
-//   #listy                    accounts
+//   #ustawienia               settings (no list open)
 //   #<id>                     add      (Dodaj do listy)
 //   #<id>/zakupy              stores   (Zrób zakupy: store choice)
 //   #<id>/zakupy/<store>      shop
+//   #<id>/ustawienia          settings (from a list)
 
 const ACCOUNT_ID = /^[0-9a-f]{10}$/;
 
 export function parseRoute(hash) {
   const [account, tab, store, ...rest] = hash.replace(/^#/, '').split('/');
-  if (account === 'listy' && tab === undefined) {
-    return { page: 'accounts' };
+  if (account === 'ustawienia' && tab === undefined) {
+    return { page: 'settings', account: null };
   }
   if (!ACCOUNT_ID.test(account ?? '') || rest.length > 0) {
     return { page: 'start' };
   }
   if (tab === undefined) {
     return { page: 'add', account };
+  }
+  if (tab === 'ustawienia' && store === undefined) {
+    return { page: 'settings', account };
   }
   if (tab !== 'zakupy') {
     return { page: 'start' };
@@ -33,8 +37,8 @@ export function parseRoute(hash) {
 
 export function routeHash(route) {
   switch (route.page) {
-    case 'accounts':
-      return '#listy';
+    case 'settings':
+      return route.account === null ? '#ustawienia' : `#${route.account}/ustawienia`;
     case 'add':
       return `#${route.account}`;
     case 'stores':
@@ -57,7 +61,7 @@ export function rememberAccount(accounts, id, name) {
   return accounts.some((a) => a.id === id) ? accounts.map((a) => (a.id === id ? { id, name } : a)) : [...accounts, { id, name }];
 }
 
-// Where the start page goes: the only opened account, otherwise the account list.
+// Where the start page goes: the only opened account, otherwise settings (to pick or create one).
 export function startRoute(accounts) {
-  return accounts.length === 1 ? { page: 'add', account: accounts[0].id } : { page: 'accounts' };
+  return accounts.length === 1 ? { page: 'add', account: accounts[0].id } : { page: 'settings', account: null };
 }
