@@ -55,7 +55,7 @@ should look good on a PC too.
   *pimpki*); a taken name gives *Lista o tej nazwie już istnieje*. You share the link and bookmark
   it. There's no renaming in the app, no list of all accounts and no deleting (the Cloudflare
   dashboard if ever needed).
-- An unknown account id shows *Nie znaleziono listy* and a link to settings (`#ustawienia`).
+- An unknown account id shows *Nie znaleziono listy* and a link to the lists (`#listy`).
 
 **`localStorage`** holds only the secret, whether notifications are on for this phone, the
 **opened accounts** (id and name of each account this phone has opened, in the order first
@@ -66,16 +66,19 @@ opened), and the **theme** (§2.10). Nothing else
 
 | URL fragment | Page |
 |--------------|------|
-| none | **Start**: with exactly one opened account, goes straight to it (replacing the history entry). Otherwise shows settings (below), to pick or create a list. |
-| `#ustawienia`, `#<id>/ustawienia` | **Settings** (*Ustawienia*, §2.10): the opened lists as big buttons (labelled with their names; the id for lists without one; the open one outlined), and a *Nowa lista* form (name + *Załóż listę*) that creates an account and goes to its link, to bookmark and send. Never jumps on its own. |
+| none | **Start**: with exactly one opened account, goes straight to it (replacing the history entry). Otherwise shows the lists (`#listy`), to pick or create one. |
+| `#<id>/ustawienia` | **Settings** (*Ustawienia*, §2.10). |
+| `#<id>/ustawienia/listy`, `#listy` | **Lists** (*Listy*, §2.10); `#listy` when no list is open. Never jumps on its own. |
 | `#<id>` | **Dodaj do listy** tab (the default). |
 | `#<id>/zakupy` | **Zrób zakupy** tab: the store choice. |
 | `#<id>/zakupy/<store>` | **Zrób zakupy**: shopping in that store (store name `encodeURIComponent`-ed). |
 
 - An account is added to the opened accounts the first time it loads successfully on this phone.
-  There's no removing from the list.
-- The two tabs are always at the top of an account page, with a **cog icon** at the right that
-  opens settings. Changing lists is rare, so it lives there rather than in plain sight.
+  It leaves only by the delete button in *Listy*.
+- An account page has a **bottom bar** with the two tabs (an icon in a pill over the label, the
+  active one highlighted, like WhatsApp), and a slim **top bar** with the list's name and a
+  **cog icon** at the right that opens settings. Changing lists is rare, so it lives there rather
+  than in plain sight.
 - Each step adds a history entry, so the phone's Back button works.
 - An unknown store name in the URL shows the store choice.
 
@@ -163,10 +166,11 @@ notes. `jabłka (5x, spaghetti)`, `mleko (bez laktozy)`, `chleb`.
 ### 2.6 Notifications (Web Push)
 
 - Turned on and off in **settings → Powiadomienia** (§2.10), which shows the state for this phone
-  and the open list: *Włączone* [Wyłącz], *Wyłączone* [Włącz], *Zablokowane w ustawieniach
-  telefonu.* (permission refused; no button), or *Ten telefon nie obsługuje powiadomień.*
-- *Włącz* asks Android for permission and registers this phone's subscription with the account.
-  *Wyłącz* removes it from the account and from the phone. A phone gets one account's
+  and the open list as a two-way choice *Włączone* | *Wyłączone*, or instead the text
+  *Zablokowane w ustawieniach telefonu.* (permission refused) or *Ten telefon nie obsługuje
+  powiadomień.*
+- *Włączone* asks Android for permission and registers this phone's subscription with the account.
+  *Wyłączone* removes it from the account and from the phone. A phone gets one account's
   notifications: turning them on in another list moves the phone there.
 - **When:**
   - **Items added** (each Dodaj): title *Lista zakupów*, body *Dodano: jabłka (2x), mleko, chleb*.
@@ -245,11 +249,28 @@ id), so the start page (§2.2) takes you to your list.
 
 ### 2.10 Settings
 
-Opened with the cog (or from the start page). Sections:
-- **Listy**: switch to another opened list, or create one (§2.2).
-- **Powiadomienia** (only with a list open): the state and an on/off button (§2.6).
-- **Wygląd**: *Jak w telefonie* (the default: follows the phone's light/dark setting), *Jasny*,
-  *Ciemny*. Kept in `localStorage` and applied before the page draws, so there's no flash.
+Full-screen pages, styled like the phone's settings (rounded cards, a coloured round icon per
+row). No tabs; a **←** at the top left goes back (settings → the list, *Listy* → settings), as
+does the phone's Back.
+
+**Ustawienia** (`#<id>/ustawienia`), one card each:
+- **Aktualna lista: Pimpki** (*Zmień, udostępnij lub załóż listę*, ›): opens *Listy*.
+- **Wygląd**: a horizontal choice *Ciemny* | *Jasny* | *Systemowy* (each with an icon; the chosen
+  one filled). *Systemowy*, the default, follows the phone. Kept in `localStorage` and applied
+  before the page draws, so there's no flash.
+- **Powiadomienia**: *Włączone* | *Wyłączone* the same way (§2.6).
+
+**Listy** (`#<id>/ustawienia/listy`, or `#listy` with no list open and no ←): one row per opened
+list (its name, or the id for lists without one; *Otwarta* under the open one). Tapping a row opens
+the list. Each row has:
+- **copy** (two pages icon): copies the list's link to the clipboard (the icon turns into ✓ for a
+  moment). If the phone refuses, a dialog shows the link instead.
+- **delete** (bin): *Usunąć „Pimpki” z tego telefonu? Sama lista zostanie, można ją znowu otworzyć
+  z linku.* [Usuń] [Anuluj]. Only this phone forgets it; if this phone had its notifications, they
+  are turned off. Deleting the open list goes to `#listy`.
+
+Below: **+ Nowa lista** opens a dialog *Nowa lista* with the name field [Utwórz] [Anuluj]. A taken
+name shows *Lista o tej nazwie już istnieje* in the dialog; success goes to the new list.
 
 ## 3. Worker
 

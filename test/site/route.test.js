@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openedAccounts, parseRoute, rememberAccount, routeHash, startRoute } from '../../site/lib/route.js';
+import { forgetAccount, openedAccounts, parentRoute, parseRoute, rememberAccount, routeHash, startRoute } from '../../site/lib/route.js';
 
 const id = '3fabc981ff';
 
 test('fragments map to pages and back', () => {
   const routes = [
     ['', { page: 'start' }],
-    ['#ustawienia', { page: 'settings', account: null }],
+    ['#listy', { page: 'lists', account: null }],
     [`#${id}/ustawienia`, { page: 'settings', account: id }],
+    [`#${id}/ustawienia/listy`, { page: 'lists', account: id }],
     [`#${id}`, { page: 'add', account: id }],
     [`#${id}/zakupy`, { page: 'stores', account: id }],
     [`#${id}/zakupy/Lidl%20G%C5%82%C3%B3wna`, { page: 'shop', account: id, store: 'Lidl Główna' }],
@@ -21,7 +22,7 @@ test('fragments map to pages and back', () => {
 });
 
 test('anything else is the start page; a broken store name is the store choice', () => {
-  for (const hash of ['#', '#xyz', '#3FABC981FF', `#${id}/other`, `#${id}/zakupy/a/b`, '#ustawienia/x', `#${id}/ustawienia/x`, '#listy', `#${id}0`]) {
+  for (const hash of ['#', '#xyz', '#3FABC981FF', `#${id}/other`, `#${id}/zakupy/a/b`, '#ustawienia', '#listy/x', `#${id}/ustawienia/x`, `#${id}/ustawienia/listy/x`, `#${id}/listy`, `#${id}0`]) {
     assert.deepEqual(parseRoute(hash), { page: 'start' }, hash);
   }
   assert.deepEqual(parseRoute(`#${id}/zakupy/`), { page: 'stores', account: id });
@@ -41,8 +42,20 @@ test('opened accounts stored as bare ids by older versions still read', () => {
   assert.deepEqual(openedAccounts('junk'), []);
 });
 
-test('the start page opens the only account, otherwise settings', () => {
+test('the start page opens the only account, otherwise the lists', () => {
   assert.deepEqual(startRoute([{ id, name: 'Dom' }]), { page: 'add', account: id });
-  assert.deepEqual(startRoute([]), { page: 'settings', account: null });
-  assert.deepEqual(startRoute([{ id, name: null }, { id: 'aaaaaaaaaa', name: null }]), { page: 'settings', account: null });
+  assert.deepEqual(startRoute([]), { page: 'lists', account: null });
+  assert.deepEqual(startRoute([{ id, name: null }, { id: 'aaaaaaaaaa', name: null }]), { page: 'lists', account: null });
+});
+
+test('the ← of settings goes to the list, of the lists to settings', () => {
+  assert.deepEqual(parentRoute({ page: 'settings', account: id }), { page: 'add', account: id });
+  assert.deepEqual(parentRoute({ page: 'lists', account: id }), { page: 'settings', account: id });
+  assert.equal(parentRoute({ page: 'lists', account: null }), null);
+});
+
+test('forgetting a list removes only it from the phone', () => {
+  const two = [{ id: 'a', name: 'Dom' }, { id: 'b', name: null }];
+  assert.deepEqual(forgetAccount(two, 'a'), [{ id: 'b', name: null }]);
+  assert.deepEqual(forgetAccount(two, 'c'), two);
 });

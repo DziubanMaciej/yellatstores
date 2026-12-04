@@ -31,39 +31,66 @@
 
       <section id="missing-view" hidden>
         <p>Nie znaleziono listy.</p>
-        <a href="#ustawienia">Ustawienia</a>
+        <a href="#listy">Listy</a>
       </section>
 
-      <nav id="tabs" class="tabs" hidden>
-        <a id="tab-add">Dodaj do listy</a>
-        <a id="tab-shop">Zrób zakupy</a>
-        <a id="tab-settings" class="settings-link" aria-label="Ustawienia" title="Ustawienia">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.5 7.5 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.5 7.5 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.8 7.8 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
-        </a>
-      </nav>
+      <header id="topbar" class="topbar" hidden>
+        <span id="topbar-name" class="topbar-name"></span>
+        <a id="tab-settings" class="settings-link" aria-label="Ustawienia" title="Ustawienia"><span data-icon="settings"></span></a>
+      </header>
 
-      <section id="settings-view" class="settings" hidden>
-        <h2>Listy</h2>
-        <div id="accounts" class="big-buttons"></div>
-        <form id="new-list" class="form">
-          <label for="new-list-name">Nowa lista</label>
-          <p id="new-list-message" class="message error" hidden></p>
-          <input id="new-list-name" maxlength="40" placeholder="Nazwa listy" autocomplete="off" required />
-          <button id="create-account" class="primary" type="submit">Załóż listę</button>
-        </form>
+      <section id="settings-view" class="page" hidden>
+        <header class="page-head">
+          <button id="settings-back" class="back" type="button" aria-label="Wstecz"><span data-icon="back"></span></button>
+          <h1>Ustawienia</h1>
+        </header>
 
-        <h2>Wygląd</h2>
-        <div id="theme" class="choice">
-          <label><input type="radio" name="theme" value="system" /> Jak w telefonie</label>
-          <label><input type="radio" name="theme" value="light" /> Jasny</label>
-          <label><input type="radio" name="theme" value="dark" /> Ciemny</label>
+        <div class="card">
+          <a id="current-list" class="row">
+            <span class="row-icon blue" data-icon="list"></span>
+            <span class="row-text">
+              <span id="current-list-name" class="row-title"></span>
+              <span class="row-sub">Zmień, udostępnij lub załóż listę</span>
+            </span>
+            <span class="chevron" data-icon="chevron"></span>
+          </a>
         </div>
 
-        <div id="notifications-settings">
-          <h2>Powiadomienia</h2>
-          <p id="notifications-state"></p>
-          <button id="notifications-toggle" type="button" hidden></button>
+        <div class="card">
+          <div class="row">
+            <span class="row-icon purple" data-icon="moon"></span>
+            <span class="row-text"><span class="row-title">Wygląd</span></span>
+          </div>
+          <div id="theme" class="segmented" role="radiogroup" aria-label="Wygląd">
+            <button type="button" value="dark" role="radio"><span data-icon="moon"></span>Ciemny</button>
+            <button type="button" value="light" role="radio"><span data-icon="sun"></span>Jasny</button>
+            <button type="button" value="system" role="radio"><span data-icon="phone"></span>Systemowy</button>
+          </div>
         </div>
+
+        <div class="card">
+          <div class="row">
+            <span class="row-icon orange" data-icon="bell"></span>
+            <span class="row-text">
+              <span class="row-title">Powiadomienia</span>
+              <span id="notifications-state" class="row-sub" hidden></span>
+            </span>
+          </div>
+          <div id="notifications" class="segmented" role="radiogroup" aria-label="Powiadomienia">
+            <button type="button" value="on" role="radio"><span data-icon="bell"></span>Włączone</button>
+            <button type="button" value="off" role="radio"><span data-icon="bell-off"></span>Wyłączone</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="lists-view" class="page" hidden>
+        <header class="page-head">
+          <button id="lists-back" class="back" type="button" aria-label="Wstecz"><span data-icon="back"></span></button>
+          <h1>Listy</h1>
+        </header>
+        <p id="lists-empty" class="status">Nie masz jeszcze żadnej listy na tym telefonie.</p>
+        <div id="accounts" class="card"></div>
+        <button id="new-list" class="primary new-list" type="button"><span data-icon="add"></span>Nowa lista</button>
       </section>
 
       <section id="add-view" hidden>
@@ -91,6 +118,23 @@
         </div>
       </section>
     </main>
+
+    <nav id="tabs" class="tabs" hidden>
+      <a id="tab-add"><span class="pill" data-icon="add-list"></span>Dodaj do listy</a>
+      <a id="tab-shop"><span class="pill" data-icon="cart"></span>Zrób zakupy</a>
+    </nav>
+
+    <dialog id="new-list-dialog">
+      <form id="new-list-form" class="form">
+        <h2>Nowa lista</h2>
+        <input id="new-list-name" maxlength="40" placeholder="Nazwa listy" autocomplete="off" required />
+        <p id="new-list-message" class="message error" hidden></p>
+        <div class="dialog-buttons">
+          <button id="create-account" class="primary" type="submit">Utwórz</button>
+          <button id="new-list-cancel" type="button">Anuluj</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="dialog">
       <form method="dialog">

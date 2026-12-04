@@ -3,19 +3,21 @@
 // accounts, which account this phone gets notifications for, and the theme.
 
 import { ApiError, createApi } from './api.js';
+import { fillIcons, icon } from './icons.js';
 import { groupItems } from './lib/group.js';
 import { formatItem, itemKey, prepareItems } from './lib/items.js';
 import { renderLayoutSvg } from './lib/map.js';
-import { openedAccounts, parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
+import { forgetAccount, openedAccounts, parentRoute, parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
 import { boughtItems, confirmMessage, currentGroup } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = ['secret-view', 'settings-view', 'missing-view', 'add-view', 'stores-view', 'shop-view'];
+const VIEWS = ['secret-view', 'settings-view', 'lists-view', 'missing-view', 'add-view', 'stores-view', 'shop-view'];
 const NO_CONNECTION = 'Brak połączenia, spróbuj ponownie';
 
 let data = null; // { products, recipes, stores }
 let route = { page: 'start' };
+let previousHash = ''; // the page before this one, for the ← of settings pages
 let shopping = null; // { account, store, items, struck: Set of keys } while in a store
 let leaving = false; // confirmed leaving the store with strikes
 let listAccount = null; // whose list the Dodaj page shows
@@ -54,6 +56,7 @@ function show(view, { tabs = false } = {}) {
     $(id).hidden = id !== view;
   }
   $('tabs').hidden = !tabs;
+  $('topbar').hidden = !tabs;
   $('error').hidden = true;
   document.body.classList.toggle('shopping', view === 'shop-view'); // full-height layout
 }
@@ -125,6 +128,7 @@ async function render() {
     return;
   }
   leaving = false;
+  previousHash = routeHash(route);
   route = next;
   if (route.page !== 'shop') {
     shopping = null;
@@ -139,6 +143,8 @@ async function render() {
       return;
     case 'settings':
       return showSettings();
+    case 'lists':
+      return showLists();
     case 'add':
       return showAdd();
     case 'stores':
@@ -156,41 +162,165 @@ function showSecret(message) {
   $('secret').focus();
 }
 
-// Settings: the lists (switch, create), and more below. From a list, the tabs stay visible.
-function showSettings() {
-  $('accounts').replaceChildren(
-    ...accounts().map(({ id, name }) => {
-      const link = document.createElement('a');
-      link.href = `#${id}`;
-      link.textContent = name ?? id;
-      link.classList.toggle('current', id === route.account);
-      return link;
-    }),
-  );
-  $('new-list-message').hidden = true;
-  const theme = storage.get('theme', 'system');
-  for (const input of document.querySelectorAll('#theme input')) {
-    input.checked = input.value === theme;
-  }
-  if (route.account === null) {
-    show('settings-view');
-  } else {
-    showTabs('settings');
-    show('settings-view', { tabs: true });
-  }
-  updateNotificationsSetting();
-}
-
 function showTabs(active) {
   $('tab-add').href = routeHash({ page: 'add', account: route.account });
   $('tab-shop').href = routeHash({ page: 'stores', account: route.account });
   $('tab-settings').href = routeHash({ page: 'settings', account: route.account });
   $('tab-add').classList.toggle('active', active === 'add');
   $('tab-shop').classList.toggle('active', active === 'shop');
-  $('tab-settings').classList.toggle('active', active === 'settings');
+  $('topbar-name').textContent = accountName(route.account);
+}
+
+// ---- Settings (docs/requirements.md §2.10): full-screen pages, left with ← ----
+
+function goBack() {
+  const parent = routeHash(parentRoute(route));
+  if (previousHash === parent) {
+    history.back(); // so the phone's Back doesn't return here
+  } else {
+    location.replace(parent);
+  }
+}
+
+function showSettings() {
+  $('current-list-name').textContent = `Aktualna lista: ${accountName(route.account)}`;
+  $('current-list').href = routeHash({ page: 'lists', account: route.account });
+  selectSegment('theme', storage.get('theme', 'system'));
+  show('settings-view');
+  updateNotificationsSetting();
+}
+
+function selectSegment(id, value) {
+  for (const button of $(id).querySelectorAll('button')) {
+    button.setAttribute('aria-checked', String(button.value === value));
+  }
+}
+
+function showLists() {
+  const list = accounts();
+  $('lists-back').hidden = parentRoute(route) === null;
+  $('lists-empty').hidden = list.length > 0;
+  $('accounts').hidden = list.length === 0;
+  $('accounts').replaceChildren(...list.map(listRow));
+  show('lists-view');
+}
+
+function listRow({ id, name }) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const link = document.createElement('a');
+  link.className = 'row-link';
+  link.href = routeHash({ page: 'add', account: id });
+  const text = document.createElement('span');
+  text.className = 'row-text';
+  const title = document.createElement('span');
+  title.className = 'row-title';
+  title.textContent = name ?? id;
+  text.append(title);
+  if (id === route.account) {
+    const sub = document.createElement('span');
+    sub.className = 'row-sub';
+    sub.textContent = 'Otwarta';
+    text.append(sub);
+  }
+  const badge = icon('list');
+  const circle = document.createElement('span');
+  circle.className = 'row-icon blue';
+  circle.append(badge);
+  link.append(circle, text);
+  const copy = iconButton('copy', `Kopiuj link do „${name ?? id}”`, () => copyLink(id, copy));
+  const remove = iconButton('delete', `Usuń „${name ?? id}” z telefonu`, () => forgetList(id, name ?? id));
+  row.append(link, copy, remove);
+  return row;
+}
+
+function iconButton(name, label, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'icon-button';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.append(icon(name));
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+async function copyLink(id, button) {
+  const url = `${location.origin}${location.pathname}#${id}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    button.replaceChildren(icon('check'));
+    setTimeout(() => button.replaceChildren(icon('copy')), 1500);
+  } catch {
+    await ask(`Link do listy:\n${url}`, [{ label: 'OK', value: true, primary: true }]);
+  }
+}
+
+async function forgetList(id, name) {
+  const choice = await ask(`Usunąć „${name}” z tego telefonu?\nSama lista zostanie, można ją znowu otworzyć z linku.`, [
+    { label: 'Usuń', value: true, primary: true },
+    { label: 'Anuluj', value: false },
+  ]);
+  if (!choice) {
+    return;
+  }
+  if (storage.get('notifications', null) === id && (await notificationsState(id)) === 'on') {
+    await disableNotifications(id); // a forgotten list shouldn't keep notifying this phone
+  }
+  storage.set('accounts', forgetAccount(accounts(), id));
+  if (id === route.account) {
+    location.replace(routeHash({ page: 'lists', account: null }));
+  } else {
+    showLists();
+  }
+}
+
+function openNewList() {
+  $('new-list-name').value = '';
+  $('new-list-message').hidden = true;
+  $('new-list-dialog').showModal();
+}
+
+async function createList(event) {
+  event.preventDefault();
+  const name = $('new-list-name').value.trim();
+  if (name === '') {
+    return;
+  }
+  $('create-account').disabled = true;
+  let id;
+  try {
+    id = await api.createAccount(name);
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'name-taken') {
+      $('new-list-message').textContent = 'Lista o tej nazwie już istnieje';
+      $('new-list-message').hidden = false;
+    } else {
+      $('new-list-dialog').close();
+      handleFailure(error);
+    }
+  } finally {
+    $('create-account').disabled = false;
+  }
+  if (id !== undefined) {
+    $('new-list-dialog').close();
+    storage.set('accounts', rememberAccount(accounts(), id, name));
+    location.hash = routeHash({ page: 'add', account: id });
+  }
+}
+
+function setTheme(theme) {
+  storage.set('theme', theme);
+  if (theme === 'system') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = theme;
+  }
+  selectSegment('theme', theme);
 }
 
 const accounts = () => openedAccounts(storage.get('accounts', []));
+const accountName = (id) => accounts().find((a) => a.id === id)?.name ?? id;
 
 // Runs a list call ({ name, items }); remembers the account and its name once it answered.
 async function callList(account, promise) {
@@ -309,36 +439,39 @@ async function notificationsState(account) {
 const STATE_TEXT = {
   unsupported: 'Ten telefon nie obsługuje powiadomień.',
   blocked: 'Zablokowane w ustawieniach telefonu.',
-  on: 'Włączone',
-  off: 'Wyłączone',
 };
 
 async function updateNotificationsSetting() {
   const account = route.account;
-  $('notifications-settings').hidden = account === null;
-  if (account === null) {
-    return;
-  }
   const state = await notificationsState(account);
   if (route.page !== 'settings' || route.account !== account) {
     return;
   }
-  $('notifications-state').textContent = STATE_TEXT[state];
-  $('notifications-toggle').hidden = state === 'unsupported' || state === 'blocked';
-  $('notifications-toggle').textContent = state === 'on' ? 'Wyłącz' : 'Włącz';
-  $('notifications-toggle').className = state === 'on' ? '' : 'primary';
+  $('notifications-state').textContent = STATE_TEXT[state] ?? '';
+  $('notifications-state').hidden = !(state in STATE_TEXT);
+  $('notifications').hidden = state in STATE_TEXT;
+  selectSegment('notifications', state);
 }
 
-async function toggleNotifications() {
-  $('notifications-toggle').disabled = true;
+async function setNotifications(wanted) {
+  const account = route.account;
+  if ((await notificationsState(account)) === wanted) {
+    return;
+  }
+  selectSegment('notifications', wanted); // at once; corrected below if it fails
+  for (const button of $('notifications').querySelectorAll('button')) {
+    button.disabled = true;
+  }
   try {
-    if ((await notificationsState(route.account)) === 'on') {
-      await disableNotifications(route.account);
+    if (wanted === 'on') {
+      await enableNotifications(account);
     } else {
-      await enableNotifications(route.account);
+      await disableNotifications(account);
     }
   } finally {
-    $('notifications-toggle').disabled = false;
+    for (const button of $('notifications').querySelectorAll('button')) {
+      button.disabled = false;
+    }
     await updateNotificationsSetting();
   }
 }
@@ -511,43 +644,24 @@ $('secret-view').addEventListener('submit', (event) => {
   storage.set('secret', $('secret').value.trim());
   render();
 });
-$('new-list').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const name = $('new-list-name').value.trim();
-  if (name === '') {
-    return;
-  }
-  $('create-account').disabled = true;
-  let id;
-  try {
-    id = await api.createAccount(name);
-  } catch (error) {
-    if (error instanceof ApiError && error.kind === 'name-taken') {
-      $('new-list-message').textContent = 'Lista o tej nazwie już istnieje';
-      $('new-list-message').hidden = false;
-    } else {
-      handleFailure(error);
-    }
-  } finally {
-    $('create-account').disabled = false;
-  }
-  if (id !== undefined) {
-    $('new-list-name').value = '';
-    storage.set('accounts', rememberAccount(accounts(), id, name));
-    location.hash = routeHash({ page: 'add', account: id });
+$('settings-back').addEventListener('click', goBack);
+$('lists-back').addEventListener('click', goBack);
+$('new-list').addEventListener('click', openNewList);
+$('new-list-form').addEventListener('submit', createList);
+$('new-list-cancel').addEventListener('click', () => $('new-list-dialog').close());
+$('theme').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button !== null) {
+    setTheme(button.value);
   }
 });
-$('theme').addEventListener('change', (event) => {
-  const theme = event.target.value;
-  storage.set('theme', theme);
-  if (theme === 'system') {
-    delete document.documentElement.dataset.theme;
-  } else {
-    document.documentElement.dataset.theme = theme;
+$('notifications').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button !== null) {
+    setNotifications(button.value);
   }
 });
 $('add-text').addEventListener('input', updateAddButton);
-$('notifications-toggle').addEventListener('click', toggleNotifications);
 $('add-form').addEventListener('submit', (event) => {
   event.preventDefault();
   addToList();
@@ -599,6 +713,7 @@ try {
   throw e;
 }
 $('loading').hidden = true;
+fillIcons();
 if (pushSupported) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
