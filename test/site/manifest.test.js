@@ -11,7 +11,7 @@ test('the app can be installed: standalone, starting at the site root (the start
 });
 
 test('each icon exists as a PNG of the size the manifest says', () => {
-  assert.deepEqual(manifest.icons.map((i) => i.sizes), ['192x192', '512x512']);
+  assert.deepEqual(manifest.icons.map((i) => [i.sizes, i.purpose]), [['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable']]);
   for (const icon of manifest.icons) {
     const png = readFileSync(`site/${icon.src}`);
     assert.equal(png.subarray(1, 4).toString(), 'PNG', icon.src);

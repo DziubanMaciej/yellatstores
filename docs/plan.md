@@ -266,8 +266,9 @@ report anything that looks or feels wrong.
 because headless Firefox can't reach Mozilla's push service from the dev machine.)
 
 ## Phase 14: Install as an app (code ✅, waiting for the phone test)
-1. ✅ `manifest.json` (name *YellAtStores*, home-screen label *Zakupy*) + a simple generated PNG
-   icon (192 and 512 px: a white list on the app's blue).
+1. ✅ `manifest.json` (name *YellAtStores*, home-screen label *Zakupy*) + the user's icon (a basket
+   and a calendar on light green), downscaled to 192 and 512 px, plus a padded 512 px "maskable"
+   version so Android's round home-screen shapes don't clip it.
 2. 👤 Add the site to the home screen (Chrome menu → *Dodaj do ekranu głównego*) and check it opens
    your list.
 
