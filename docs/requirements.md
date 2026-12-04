@@ -171,7 +171,8 @@ notes. `jabłka (5x, spaghetti)`, `mleko (bez laktozy)`, `chleb`.
     At most 5 items, then *i N więcej*.
   - **Shopping done**: title *Zakupy zrobione*, body *Biedronka Hynka. Zostało na liście: 2.*, or
     *Biedronka Hynka. Lista jest pusta.*
-  - Nothing on delete.
+  - **Item deleted** (×): title *Lista zakupów*, body *Usunięto: mleko (3x)*. Nothing when the
+    item was already gone.
 - **To whom:** every subscribed device of the account, **including the one that did it**. This is
   temporary, for testing; it will change to "everyone except the sender" once notifications are
   known to work.

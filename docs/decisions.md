@@ -234,3 +234,9 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 |-------|----------|
 | Opened accounts | Each phone keeps the ids of the accounts it has opened in `localStorage`. The bare address (also where the installed app starts) opens the account directly if there's exactly one; otherwise it shows the list to choose from. Extends the Round 12 local-storage rule. |
 | Account list page | `#listy`: the opened accounts (labelled with their ids, as accounts have no names) plus *Załóż listę*. It's reachable from a **Listy** link on account pages and never jumps on its own, so a new list can still be created with one account opened. No removing from the list. |
+
+## Round 16 (2026-12-04): after the first phone test
+
+| Topic | Decision |
+|-------|----------|
+| Delete notification | Deleting an item notifies too: *Usunięto: mleko (3x)*. Supersedes "No notification on delete" (Round 11). |

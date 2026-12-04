@@ -11,6 +11,10 @@ export function addedMessage(items, url) {
   return { title: 'Lista zakupów', body: `Dodano: ${names.join(', ')}${more}`, url };
 }
 
+export function removedMessage(item, url) {
+  return { title: 'Lista zakupów', body: `Usunięto: ${formatItem(item)}`, url };
+}
+
 export function shoppingDoneMessage(store, remaining, url) {
   const rest = remaining === 0 ? 'Lista jest pusta.' : `Zostało na liście: ${remaining}.`;
   return { title: 'Zakupy zrobione', body: `${store}. ${rest}`, url };

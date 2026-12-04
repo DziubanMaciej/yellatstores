@@ -196,10 +196,14 @@ test('adding and shopping notify every phone of the account, the sender included
   assert.deepEqual(pushed.map(([, m]) => m.body), ['Lidl Główna. Zostało na liście: 1.', 'Lidl Główna. Zostało na liście: 1.']);
 
   pushed = [];
-  await call('DELETE', `accounts/${id}/items/jabłka`);
+  await call('DELETE', `accounts/${id}/items/Jabłka`);
+  assert.deepEqual(pushed.map(([, m]) => m.body), ['Usunięto: jabłka (2x)', 'Usunięto: jabłka (2x)']);
+
+  pushed = [];
+  await call('DELETE', `accounts/${id}/items/jabłka`); // already gone
   await call('GET', `accounts/${id}/items`);
   await call('POST', `accounts/${id}/items`, { items: [] });
-  assert.deepEqual(pushed, []); // no notification on delete, reading, or adding nothing
+  assert.deepEqual(pushed, []); // nothing on deleting what's gone, reading, or adding nothing
 });
 
 test('subscribing again from another account moves the phone there', async () => {

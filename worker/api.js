@@ -4,7 +4,8 @@
 // push sender (replaced in tests).
 
 import { accountExists, addItems, confirmShopping, createAccount, deleteItem, listItems, saveSubscription } from './db.js';
-import { addedMessage, notifyAccount, shoppingDoneMessage } from './notify.js';
+import { normalize } from '../site/lib/normalize.js';
+import { addedMessage, notifyAccount, removedMessage, shoppingDoneMessage } from './notify.js';
 import { sendPush } from './push.js';
 
 const ACCOUNT_ID = /^[0-9a-f]{10}$/;
@@ -55,7 +56,7 @@ async function route(request, env, notify) {
   const action = parts.slice(2);
   const accountUrl = `${url.origin}/#${account}`;
   let change;
-  let after = null; // a notification to send once the change is made
+  let after = null; // makes the notification to send once the change is made (or null: none)
   if (action.length === 1 && action[0] === 'items' && method === 'GET') {
     change = null;
   } else if (action.length === 1 && action[0] === 'items' && method === 'POST') {
@@ -64,7 +65,12 @@ async function route(request, env, notify) {
     after = items.length === 0 ? null : () => addedMessage(items, accountUrl);
   } else if (action.length === 2 && action[0] === 'items' && method === 'DELETE') {
     const name = decodeName(action[1]);
-    change = () => deleteItem(db, account, name);
+    let removed;
+    change = async () => {
+      removed = (await listItems(db, account)).find((item) => normalize(item.name) === normalize(name));
+      await deleteItem(db, account, name);
+    };
+    after = () => (removed === undefined ? null : removedMessage(removed, accountUrl));
   } else if (action.length === 1 && action[0] === 'shopping' && method === 'POST') {
     const { store, bought } = await readBody(request, { store: isText, bought: isBoughtList });
     change = () => confirmShopping(db, account, bought);
@@ -84,8 +90,9 @@ async function route(request, env, notify) {
   }
   await change?.();
   const list = await listItems(db, account);
-  if (after !== null) {
-    notify(account, after(list));
+  const message = after?.(list) ?? null;
+  if (message !== null) {
+    notify(account, message);
   }
   return { items: list };
 }

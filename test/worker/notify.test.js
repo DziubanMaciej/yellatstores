@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addedMessage, notifyAccount, shoppingDoneMessage } from '../../worker/notify.js';
+import { addedMessage, notifyAccount, removedMessage, shoppingDoneMessage } from '../../worker/notify.js';
 import { createD1 } from '../helpers/d1.js';
 
 const item = (name, quantity = 1, notes = []) => ({ name, quantity, notes });
@@ -15,6 +15,10 @@ test('the added message names at most 5 items, as shown on the list', () => {
   const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((n) => item(n));
   assert.equal(addedMessage(many, url).body, 'Dodano: a, b, c, d, e i 3 więcej');
   assert.equal(addedMessage(many.slice(0, 5), url).body, 'Dodano: a, b, c, d, e');
+});
+
+test('the removed message names the item as it was on the list', () => {
+  assert.deepEqual(removedMessage(item('mleko', 3, ['bez laktozy']), url), { title: 'Lista zakupów', body: 'Usunięto: mleko (3x, bez laktozy)', url });
 });
 
 test('the shopping-done message says the store and what is left', () => {
