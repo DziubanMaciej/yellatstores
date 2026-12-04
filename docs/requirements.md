@@ -59,27 +59,31 @@ should look good on a PC too.
 
 **`localStorage`** holds only the secret, whether notifications are on for this phone, the
 **opened accounts** (id and name of each account this phone has opened, in the order first
-opened), and the **theme** (§2.10). Nothing else
+opened), the **last list** (the account whose page was shown last), and the **theme** (§2.10).
+Nothing else
 (in particular, not the last store).
 
 ### 2.2 Pages and URLs
 
 | URL fragment | Page |
 |--------------|------|
-| none | **Start**: with exactly one opened account, goes straight to it (replacing the history entry). Otherwise shows the lists (`#listy`), to pick or create one. |
+| none | **Start**: goes straight to the last list, if it's still among the opened accounts; else to the only opened account; else shows the lists (`#listy`), to pick or create one. Always replacing the history entry. |
 | `#<id>/ustawienia` | **Settings** (*Ustawienia*, §2.10). |
 | `#<id>/ustawienia/listy`, `#listy` | **Lists** (*Listy*, §2.10); `#listy` when no list is open. Never jumps on its own. |
+| `#<id>/jadlospis` | **Jadłospis** tab, the first one: for now just *Work in progress :)*. |
 | `#<id>` | **Dodaj do listy** tab (the default). |
 | `#<id>/zakupy` | **Zrób zakupy** tab: the store choice. |
 | `#<id>/zakupy/<store>` | **Zrób zakupy**: shopping in that store (store name `encodeURIComponent`-ed). |
 
 - An account is added to the opened accounts the first time it loads successfully on this phone.
   It leaves only by the delete button in *Listy*.
-- **Swiping** left/right on an account page flips between the tabs, like WhatsApp: left from
-  *Dodaj do listy* to *Zrób zakupy* (the store choice), right back. A swipe is at least 60 px and
+- **Swiping** left/right on an account page flips between the tabs, like WhatsApp: left goes to
+  the tab on the right (*Jadłospis* → *Dodaj do listy* → *Zrób zakupy*, the store choice), right
+  to the one on the left. A swipe is at least 60 px and
   mostly horizontal; ones starting in the text box don't count (that moves the cursor).
-- An account page has a **bottom bar** with the two tabs (an icon in a pill over the label, the
-  active one highlighted, like WhatsApp), and a slim **top bar** with the list's name and a
+- An account page has a **bottom bar** with the three tabs *Jadłospis*, *Dodaj do listy*, *Zrób
+  zakupy* (an icon in a pill over the label, the active one highlighted, like WhatsApp), and a
+  slim **top bar** with the list's name (*Pimpki › biedronka_hynka* while in a store) and a
   **cog icon** at the right that opens settings. Changing lists is rare, so it lives there rather
   than in plain sight.
 - Each step adds a history entry, so the phone's Back button works.
@@ -194,8 +198,9 @@ notes. `jabłka (5x, spaghetti)`, `mleko (bez laktozy)`, `chleb`.
 Picked every time, never remembered.
 
 **Shopping view**:
-- A small **← Sklepy** button at the top goes back to the store choice. Leaving the store any
-  way (this button, a tab, a swipe, the cog, the phone's Back) always asks first: *Wyjść ze
+- The store's name is in the top bar. There's no back button on the page: the phone's Back returns
+  to the store choice. Leaving the store any way (a tab, a swipe, the cog, the phone's Back)
+  always asks first: *Wyjść ze
   sklepu?* [Wyjdź] [Anuluj], adding *Zaznaczenia zostaną utracone.* when anything is struck.
   Not after *Zakończ zakupy*.
 - **Grouping** of the list items, as before:
@@ -218,8 +223,11 @@ Picked every time, never remembered.
 - **Layout**: the map is **pinned and always visible**; only the list scrolls.
   - Phones: the map at the top, taking at most about 32% of the screen height, the list below.
   - Screens 800px and wider: side by side, the list on the left, the map on the right.
-- **Current group**: the group at the **middle** of the list's visible area. It is highlighted
-  together with its section on the map, and this follows scrolling. When the middle line is above
+- **Current group**: the group under a **probe line** that slides through the list's visible area
+  as you scroll: at its top when scrolled to the top, at the middle halfway, at its bottom when
+  scrolled to the end, so every group, the first and the last too, can be highlighted. There's
+  extra empty space below the list so it always scrolls enough. The current group is highlighted
+  together with its section on the map, and this follows scrolling. When the line is above
   every group, it's the first group. While Nieznane is the current group, nothing is highlighted on
   the map.
 - **Tapping a highlighted section** on the map scrolls the list smoothly so that its group is at
@@ -253,6 +261,10 @@ opens full screen like an app. The installed app always starts at the bare addre
 id), so the start page (§2.2) takes you to your list.
 
 ### 2.10 Settings
+
+**Colours**: greens from the icon (buttons, the highlighted group and map sections, the active
+tab). The phone's status and navigation bars take the page's background (light or dark), not a
+colour of their own.
 
 Full-screen pages, styled like the phone's settings (rounded cards, a coloured round icon per
 row). No tabs; a **←** at the top left goes back (settings → the list, *Listy* → settings), as

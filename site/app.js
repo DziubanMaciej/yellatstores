@@ -1,6 +1,6 @@
 // DOM wiring only; all list logic is in lib/ and api.js. Pages follow the URL fragment
 // (lib/route.js, docs/requirements.md §2.2). localStorage keeps only the secret, the opened
-// accounts, which account this phone gets notifications for, and the theme.
+// accounts, the list used last, which account this phone gets notifications for, and the theme.
 
 import { ApiError, createApi } from './api.js';
 import { fillIcons, icon } from './icons.js';
@@ -8,11 +8,11 @@ import { groupItems } from './lib/group.js';
 import { formatItem, itemKey, prepareItems } from './lib/items.js';
 import { renderLayoutSvg } from './lib/map.js';
 import { forgetAccount, openedAccounts, parentRoute, parseRoute, rememberAccount, routeHash, startRoute, swipeRoute } from './lib/route.js';
-import { boughtItems, confirmMessage, currentGroup } from './lib/shopping.js';
+import { boughtItems, confirmMessage, currentGroup, probeLine } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = ['secret-view', 'settings-view', 'lists-view', 'missing-view', 'add-view', 'stores-view', 'shop-view'];
+const VIEWS = ['secret-view', 'settings-view', 'lists-view', 'missing-view', 'menu-view', 'add-view', 'stores-view', 'shop-view'];
 const NO_CONNECTION = 'Brak połączenia, spróbuj ponownie';
 
 let data = null; // { products, recipes, stores }
@@ -139,12 +139,15 @@ async function render() {
   }
   switch (route.page) {
     case 'start':
-      location.replace(routeHash(startRoute(accounts())));
+      location.replace(routeHash(startRoute(accounts(), storage.get('last', null))));
       return;
     case 'settings':
       return showSettings();
     case 'lists':
       return showLists();
+    case 'menu':
+      showTabs('menu');
+      return show('menu-view', { tabs: true });
     case 'add':
       return showAdd();
     case 'stores':
@@ -163,12 +166,16 @@ function showSecret(message) {
 }
 
 function showTabs(active) {
+  storage.set('last', route.account);
+  $('tab-menu').href = routeHash({ page: 'menu', account: route.account });
   $('tab-add').href = routeHash({ page: 'add', account: route.account });
   $('tab-shop').href = routeHash({ page: 'stores', account: route.account });
   $('tab-settings').href = routeHash({ page: 'settings', account: route.account });
+  $('tab-menu').classList.toggle('active', active === 'menu');
   $('tab-add').classList.toggle('active', active === 'add');
   $('tab-shop').classList.toggle('active', active === 'shop');
   $('topbar-name').textContent = accountName(route.account);
+  $('topbar-store').textContent = route.page === 'shop' ? route.store : '';
 }
 
 // ---- Settings (docs/requirements.md §2.10): full-screen pages, left with ← ----
@@ -225,7 +232,7 @@ function listRow({ id, name }) {
   }
   const badge = icon('list');
   const circle = document.createElement('span');
-  circle.className = 'row-icon blue';
+  circle.className = 'row-icon green';
   circle.append(badge);
   link.append(circle, text);
   const copy = iconButton('copy', `Kopiuj link do „${name ?? id}”`, () => copyLink(id, copy));
@@ -317,6 +324,12 @@ function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
   }
   selectSegment('theme', theme);
+  updateBarsColor();
+}
+
+// The phone's status and navigation bars take the page's background, not a colour of their own.
+function updateBarsColor() {
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
 }
 
 const accounts = () => openedAccounts(storage.get('accounts', []));
@@ -535,7 +548,6 @@ async function showShop() {
     show('shop-view', { tabs: true });
     return;
   }
-  $('store-name').textContent = store;
   $('groups').replaceChildren();
   $('map').innerHTML = '';
   show('shop-view', { tabs: true });
@@ -584,7 +596,7 @@ function updateCurrentGroup() {
   const groups = [...$('groups').children];
   const listTop = list.getBoundingClientRect().top;
   const tops = groups.map((g) => g.getBoundingClientRect().top - listTop + list.scrollTop);
-  setCurrent(groups[currentGroup(tops, list.scrollTop + list.clientHeight / 2)]?.dataset.section ?? null);
+  setCurrent(groups[currentGroup(tops, probeLine(list.scrollTop, list.clientHeight, list.scrollHeight))]?.dataset.section ?? null);
 }
 
 function setCurrent(section) {
@@ -667,9 +679,6 @@ $('add-form').addEventListener('submit', (event) => {
   event.preventDefault();
   addToList();
 });
-$('back-to-stores').addEventListener('click', () => {
-  location.hash = routeHash({ page: 'stores', account: route.account }); // render() asks first
-});
 // Swipes flip the tabs; not ones starting in the text box (moving the cursor) or on a dialog.
 let touchStart = null;
 document.addEventListener('touchstart', (event) => {
@@ -714,6 +723,7 @@ $('shop-list').addEventListener('scrollend', () => {
 });
 $('finish').addEventListener('click', finishShopping);
 window.addEventListener('hashchange', render);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateBarsColor);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && route.page === 'add' && !$('add-view').hidden) {
     showAdd();

@@ -1,6 +1,7 @@
 // The URL fragment ⇄ page (docs/requirements.md §2.2), and the opened-accounts rules.
 //   (none)                    start
 //   #listy                    lists    (no list open: pick or create one)
+//   #<id>/jadlospis           menu     (Jadłospis)
 //   #<id>                     add      (Dodaj do listy)
 //   #<id>/zakupy              stores   (Zrób zakupy: store choice)
 //   #<id>/zakupy/<store>      shop
@@ -19,6 +20,9 @@ export function parseRoute(hash) {
   }
   if (tab === undefined) {
     return { page: 'add', account };
+  }
+  if (tab === 'jadlospis' && store === undefined) {
+    return { page: 'menu', account };
   }
   if (tab === 'ustawienia' && store === undefined) {
     return { page: 'settings', account };
@@ -45,6 +49,8 @@ export function routeHash(route) {
       return `#${route.account}/ustawienia`;
     case 'lists':
       return route.account === null ? '#listy' : `#${route.account}/ustawienia/listy`;
+    case 'menu':
+      return `#${route.account}/jadlospis`;
     case 'add':
       return `#${route.account}`;
     case 'stores':
@@ -68,22 +74,22 @@ export function parentRoute(route) {
   return null;
 }
 
-// Where a horizontal swipe on an account page goes, like flipping tabs: left (dx < 0) from Dodaj to
-// Zrób zakupy, right back. null when it isn't a swipe (too short, or mostly vertical, e.g.
-// scrolling) or there's no tab that way.
+// The tabs, left to right; a store counts as Zrób zakupy.
+const TABS = ['menu', 'add', 'stores'];
+const tabOf = (page) => (page === 'shop' ? 'stores' : page);
+
+// Where a horizontal swipe on an account page goes, like flipping tabs: left (dx < 0) to the tab
+// on the right, right to the one on the left. null when it isn't a swipe (too short, or mostly
+// vertical, e.g. scrolling) or there's no tab that way.
 export const SWIPE_MIN = 60; // px
 
 export function swipeRoute(route, dx, dy) {
-  if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < 2 * Math.abs(dy)) {
+  const tab = TABS.indexOf(tabOf(route.page));
+  if (tab === -1 || Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < 2 * Math.abs(dy)) {
     return null;
   }
-  if (dx < 0 && route.page === 'add') {
-    return { page: 'stores', account: route.account };
-  }
-  if (dx > 0 && (route.page === 'stores' || route.page === 'shop')) {
-    return { page: 'add', account: route.account };
-  }
-  return null;
+  const next = TABS[tab + (dx < 0 ? 1 : -1)];
+  return next === undefined ? null : { page: next, account: route.account };
 }
 
 // The opened accounts, [{ id, name }] in the order first opened (name null for lists without
@@ -102,7 +108,11 @@ export function rememberAccount(accounts, id, name) {
   return accounts.some((a) => a.id === id) ? accounts.map((a) => (a.id === id ? { id, name } : a)) : [...accounts, { id, name }];
 }
 
-// Where the start page goes: the only opened account, otherwise the lists (to pick or create one).
-export function startRoute(accounts) {
+// Where the start page goes: the list used last on this phone, else the only opened one, else
+// the lists (to pick or create one).
+export function startRoute(accounts, last = null) {
+  if (accounts.some((a) => a.id === last)) {
+    return { page: 'add', account: last };
+  }
   return accounts.length === 1 ? { page: 'add', account: accounts[0].id } : { page: 'lists', account: null };
 }

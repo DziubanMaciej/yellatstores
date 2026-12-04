@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>YellAtStores</title>
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon-192.png" />
     <link rel="stylesheet" href="style.css" />
@@ -14,6 +14,8 @@
         const theme = JSON.parse(localStorage.getItem('theme'));
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
       } catch {}
+      // The phone's status and navigation bars take the page's background (app.js keeps it so).
+      document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     </script>
     <script type="module" src="app.js"></script>
   </head>
@@ -35,7 +37,7 @@
       </section>
 
       <header id="topbar" class="topbar" hidden>
-        <span id="topbar-name" class="topbar-name"></span>
+        <span class="topbar-name"><span id="topbar-name"></span><span id="topbar-store" class="topbar-store"></span></span>
         <a id="tab-settings" class="settings-link" aria-label="Ustawienia" title="Ustawienia"><span data-icon="settings"></span></a>
       </header>
 
@@ -47,7 +49,7 @@
 
         <div class="card">
           <a id="current-list" class="row">
-            <span class="row-icon blue" data-icon="list"></span>
+            <span class="row-icon green" data-icon="list"></span>
             <span class="row-text">
               <span id="current-list-name" class="row-title"></span>
               <span class="row-sub">Zmień, udostępnij lub załóż listę</span>
@@ -93,6 +95,10 @@
         <button id="new-list" class="primary new-list" type="button"><span data-icon="add"></span>Nowa lista</button>
       </section>
 
+      <section id="menu-view" hidden>
+        <p class="status">Work in progress :)</p>
+      </section>
+
       <section id="add-view" hidden>
         <form id="add-form" class="form">
           <textarea id="add-text" rows="6" placeholder="Jedna pozycja w linii, np.&#10;2 mleko (bez laktozy)&#10;chleb"></textarea>
@@ -107,10 +113,6 @@
       </section>
 
       <section id="shop-view" class="shop" hidden>
-        <div class="shop-bar">
-          <button id="back-to-stores" type="button">← Sklepy</button>
-          <h1 id="store-name"></h1>
-        </div>
         <div id="map" class="map"></div>
         <div id="shop-list" class="shop-list">
           <div id="groups" class="groups"></div>
@@ -120,6 +122,7 @@
     </main>
 
     <nav id="tabs" class="tabs" hidden>
+      <a id="tab-menu"><span class="pill" data-icon="menu"></span>Jadłospis</a>
       <a id="tab-add"><span class="pill" data-icon="add-list"></span>Dodaj do listy</a>
       <a id="tab-shop"><span class="pill" data-icon="cart"></span>Zrób zakupy</a>
     </nav>

@@ -259,3 +259,8 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 | Tabs | A WhatsApp-like bottom bar (icon in a pill + label). The cog moved to a slim top bar that also shows the list's name. |
 | Swipes | Left/right swipe flips the tabs (left: Dodaj → Zrób zakupy, right: back). |
 | Leaving a store | Always asks once a store is chosen: *Wyjść ze sklepu?*, plus *Zaznaczenia zostaną utracone.* when something is struck. Supersedes "asks only with strikes" (Round 12). |
+| Jadłospis | A first tab *Jadłospis* (`#<id>/jadlospis`) showing *Work in progress :)*. Dodaj stays the default page of a list. |
+| Store name | In the top bar (*Pimpki › biedronka_hynka*); the *← Sklepy* button is gone, the phone's Back is enough. |
+| Current group, again | The probe line slides from the top of the visible list (scrolled to the top) to its bottom (scrolled to the end), with extra space below the list, so the first group can be highlighted too. Supersedes "the middle" (Round 16). |
+| Colours | Greens from the icon instead of blue. `theme-color` (the phone's bars) follows the page background in both themes. |
+| Last list | The start page opens the list used last on this phone, if it's still opened there. |
