@@ -27,7 +27,7 @@ yellatstores/
 │   ├── app.js ✅             DOM wiring only, no logic (rewritten: routing, tabs, dialogs)
 │   ├── api.js ✅             fetch wrapper for /api/: secret header, errors → Polish messages
 │   ├── sw.js ✅              service worker: shows push notifications, opens the account on tap
-│   ├── manifest.json, icon-*.png 🆕
+│   ├── manifest.json, icon-*.png ✅
 │   └── lib/                  pure ES modules, no DOM; shared with the editor and the Worker
 │       ├── normalize.js ✅   normalize(), compareNames() (Polish alphabetical order)
 │       ├── geometry.js ✅    rect gap/overlap, drag → rect, bounding boxes
@@ -265,8 +265,9 @@ report anything that looks or feels wrong.
 (The encryption matches the RFC 8291 example exactly; a full round trip couldn't be automated,
 because headless Firefox can't reach Mozilla's push service from the dev machine.)
 
-## Phase 14: Install as an app
-1. `manifest.json` + a simple generated PNG icon (192 and 512 px).
+## Phase 14: Install as an app (code ✅, waiting for the phone test)
+1. ✅ `manifest.json` (name *YellAtStores*, home-screen label *Zakupy*) + a simple generated PNG
+   icon (192 and 512 px: a white list on the app's blue).
 2. 👤 Add the site to the home screen (Chrome menu → *Dodaj do ekranu głównego*) and check it opens
    your list.
 
