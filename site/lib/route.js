@@ -68,6 +68,24 @@ export function parentRoute(route) {
   return null;
 }
 
+// Where a horizontal swipe on an account page goes, like flipping tabs: left (dx < 0) from Dodaj to
+// Zrób zakupy, right back. null when it isn't a swipe (too short, or mostly vertical, e.g.
+// scrolling) or there's no tab that way.
+export const SWIPE_MIN = 60; // px
+
+export function swipeRoute(route, dx, dy) {
+  if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < 2 * Math.abs(dy)) {
+    return null;
+  }
+  if (dx < 0 && route.page === 'add') {
+    return { page: 'stores', account: route.account };
+  }
+  if (dx > 0 && (route.page === 'stores' || route.page === 'shop')) {
+    return { page: 'add', account: route.account };
+  }
+  return null;
+}
+
 // The opened accounts, [{ id, name }] in the order first opened (name null for lists without
 // one). Older phones stored bare ids; they read as accounts without a name until opened again.
 export function openedAccounts(stored) {

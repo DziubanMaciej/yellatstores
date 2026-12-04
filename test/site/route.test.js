@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forgetAccount, openedAccounts, parentRoute, parseRoute, rememberAccount, routeHash, startRoute } from '../../site/lib/route.js';
+import { forgetAccount, openedAccounts, parentRoute, swipeRoute, parseRoute, rememberAccount, routeHash, startRoute } from '../../site/lib/route.js';
 
 const id = '3fabc981ff';
 
@@ -58,4 +58,18 @@ test('forgetting a list removes only it from the phone', () => {
   const two = [{ id: 'a', name: 'Dom' }, { id: 'b', name: null }];
   assert.deepEqual(forgetAccount(two, 'a'), [{ id: 'b', name: null }]);
   assert.deepEqual(forgetAccount(two, 'c'), two);
+});
+
+test('swiping flips between the tabs', () => {
+  const add = { page: 'add', account: id };
+  const stores = { page: 'stores', account: id };
+  const shop = { page: 'shop', account: id, store: 'Lidl' };
+  assert.deepEqual(swipeRoute(add, -80, 10), stores);
+  assert.deepEqual(swipeRoute(stores, 80, -10), add);
+  assert.deepEqual(swipeRoute(shop, 80, 0), add);
+  assert.equal(swipeRoute(add, 80, 0), null); // nothing to the left
+  assert.equal(swipeRoute(stores, -80, 0), null); // nothing to the right
+  assert.equal(swipeRoute(add, -59, 0), null); // too short
+  assert.equal(swipeRoute(add, -80, 41), null); // mostly scrolling
+  assert.equal(swipeRoute({ page: 'settings', account: id }, -80, 0), null);
 });

@@ -7,7 +7,7 @@ import { fillIcons, icon } from './icons.js';
 import { groupItems } from './lib/group.js';
 import { formatItem, itemKey, prepareItems } from './lib/items.js';
 import { renderLayoutSvg } from './lib/map.js';
-import { forgetAccount, openedAccounts, parentRoute, parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
+import { forgetAccount, openedAccounts, parentRoute, parseRoute, rememberAccount, routeHash, startRoute, swipeRoute } from './lib/route.js';
 import { boughtItems, confirmMessage, currentGroup } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
@@ -19,7 +19,7 @@ let data = null; // { products, recipes, stores }
 let route = { page: 'start' };
 let previousHash = ''; // the page before this one, for the ← of settings pages
 let shopping = null; // { account, store, items, struck: Set of keys } while in a store
-let leaving = false; // confirmed leaving the store with strikes
+let leaving = false; // confirmed leaving the store
 let listAccount = null; // whose list the Dodaj page shows
 
 const storage = {
@@ -118,8 +118,8 @@ function ask(text, buttons) {
 
 async function render() {
   const next = parseRoute(location.hash);
-  if (shopping !== null && shopping.struck.size > 0 && next.page !== 'shop' && !leaving) {
-    // Leaving a store with strikes (e.g. the phone's Back): ask first.
+  if (shopping !== null && next.page !== 'shop' && !leaving) {
+    // Leaving the store any way (a tab, a swipe, the phone's Back): ask first.
     const target = location.hash;
     history.pushState(null, '', routeHash(route));
     if (await confirmLeaving()) {
@@ -608,8 +608,9 @@ function scrollToSection(section) {
 }
 
 async function confirmLeaving() {
-  const choice = await ask('Wrócić do listy sklepów? Zaznaczenia zostaną utracone.', [
-    { label: 'Wróć', value: true, primary: true },
+  const text = shopping.struck.size > 0 ? 'Wyjść ze sklepu? Zaznaczenia zostaną utracone.' : 'Wyjść ze sklepu?';
+  const choice = await ask(text, [
+    { label: 'Wyjdź', value: true, primary: true },
     { label: 'Anuluj', value: false },
   ]);
   if (choice) {
@@ -666,11 +667,25 @@ $('add-form').addEventListener('submit', (event) => {
   event.preventDefault();
   addToList();
 });
-$('back-to-stores').addEventListener('click', async () => {
-  if (shopping !== null && shopping.struck.size > 0 && !(await confirmLeaving())) {
+$('back-to-stores').addEventListener('click', () => {
+  location.hash = routeHash({ page: 'stores', account: route.account }); // render() asks first
+});
+// Swipes flip the tabs; not ones starting in the text box (moving the cursor) or on a dialog.
+let touchStart = null;
+document.addEventListener('touchstart', (event) => {
+  const inside = event.target.closest('textarea, input, dialog');
+  touchStart = event.touches.length === 1 && inside === null ? event.touches[0] : null;
+});
+document.addEventListener('touchend', (event) => {
+  if (touchStart === null || $('tabs').hidden) {
     return;
   }
-  location.hash = routeHash({ page: 'stores', account: route.account });
+  const end = event.changedTouches[0];
+  const next = swipeRoute(route, end.clientX - touchStart.clientX, end.clientY - touchStart.clientY);
+  touchStart = null;
+  if (next !== null) {
+    location.hash = routeHash(next);
+  }
 });
 $('groups').addEventListener('click', (event) => {
   const li = event.target.closest('li[data-key]');

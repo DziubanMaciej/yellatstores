@@ -75,6 +75,9 @@ opened), and the **theme** (§2.10). Nothing else
 
 - An account is added to the opened accounts the first time it loads successfully on this phone.
   It leaves only by the delete button in *Listy*.
+- **Swiping** left/right on an account page flips between the tabs, like WhatsApp: left from
+  *Dodaj do listy* to *Zrób zakupy* (the store choice), right back. A swipe is at least 60 px and
+  mostly horizontal; ones starting in the text box don't count (that moves the cursor).
 - An account page has a **bottom bar** with the two tabs (an icon in a pill over the label, the
   active one highlighted, like WhatsApp), and a slim **top bar** with the list's name and a
   **cog icon** at the right that opens settings. Changing lists is rare, so it lives there rather
@@ -191,8 +194,10 @@ notes. `jabłka (5x, spaghetti)`, `mleko (bez laktozy)`, `chleb`.
 Picked every time, never remembered.
 
 **Shopping view**:
-- A small **← Sklepy** button at the top goes back to the store choice. If anything is struck, it
-  asks first. The phone's Back button does the same.
+- A small **← Sklepy** button at the top goes back to the store choice. Leaving the store any
+  way (this button, a tab, a swipe, the cog, the phone's Back) always asks first: *Wyjść ze
+  sklepu?* [Wyjdź] [Anuluj], adding *Zaznaczenia zostaną utracone.* when anything is struck.
+  Not after *Zakończ zakupy*.
 - **Grouping** of the list items, as before:
   - **Locate** each item in the chosen store: a section, or Unknown with a reason note:
     *nieznany produkt* / *nieprzypisany w tym sklepie* / *nie ma w tym sklepie*. The reason note

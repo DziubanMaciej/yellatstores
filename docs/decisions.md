@@ -257,3 +257,5 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 | Lists | *Aktualna lista: Pimpki* opens a *Listy* page: rows with copy-link and delete-from-phone buttons, and *+ Nowa lista* opening a name dialog. `#listy` is that page with no list open (the start page with 0 or 2+ lists). Deleting a list that had this phone's notifications turns them off. |
 | Theme and notifications | Horizontal segmented choices: *Ciemny* \| *Jasny* \| *Systemowy* (default), *Włączone* \| *Wyłączone*. |
 | Tabs | A WhatsApp-like bottom bar (icon in a pill + label). The cog moved to a slim top bar that also shows the list's name. |
+| Swipes | Left/right swipe flips the tabs (left: Dodaj → Zrób zakupy, right: back). |
+| Leaving a store | Always asks once a store is chosen: *Wyjść ze sklepu?*, plus *Zaznaczenia zostaną utracone.* when something is struck. Supersedes "asks only with strikes" (Round 12). |
