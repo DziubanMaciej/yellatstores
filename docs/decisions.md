@@ -242,3 +242,4 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 | Delete notification | Deleting an item notifies too: *Usunięto: mleko (3x)*. Supersedes "No notification on delete" (Round 11). |
 | Map on phones | At most 32% of the screen height (80% of the earlier 40%). |
 | Current group | The group at the middle of the list's visible area, not the topmost one. A section tapped on the map stays current until the user scrolls. |
+| Confirm dialog | Lists the struck (kept) items instead of counts, or says everything was bought. When everything is struck: *Nic nie zostało kupione. Lista się nie zmieni.* Supersedes the counts text (Round 12). |

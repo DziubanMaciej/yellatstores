@@ -1,6 +1,6 @@
 // Shopping rules (docs/requirements.md §2.7). Struck items are the ones not bought.
 
-import { itemKey } from './items.js';
+import { formatItem, itemKey } from './items.js';
 
 // What Zakończ zakupy sends: every item not struck, with the quantity that was on screen.
 // struck: a Set of item keys.
@@ -8,10 +8,17 @@ export function boughtItems(items, struck) {
   return items.filter((item) => !struck.has(itemKey(item))).map(({ name, quantity }) => ({ name, quantity }));
 }
 
-// The confirm dialog's numbers: lines bought, and lines that stay on the list.
-export function confirmCounts(items, struck) {
-  const bought = boughtItems(items, struck).length;
-  return { bought, remaining: items.length - bought };
+// The Zakończ zakupy dialog's text: what stays on the list (the struck items), if anything.
+export function confirmMessage(items, struck) {
+  const kept = items.filter((item) => struck.has(itemKey(item)));
+  if (kept.length === 0) {
+    return 'Wszystkie produkty zostały kupione i zostaną usunięte z listy.';
+  }
+  if (kept.length === items.length) {
+    return 'Nic nie zostało kupione. Lista się nie zmieni.';
+  }
+  const lines = kept.map((item) => `- ${formatItem(item)}`).join('\n');
+  return `Zakupy, które nie zostały kupione, pozostaną na liście:\n${lines}\n\nReszta zostanie usunięta.`;
 }
 
 // Index of the current group: the one at the middle of the list's visible area, i.e. the last

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boughtItems, confirmCounts, currentGroup } from '../../site/lib/shopping.js';
+import { boughtItems, confirmMessage, currentGroup } from '../../site/lib/shopping.js';
 
 const items = [
   { name: 'Jabłka', quantity: 5, notes: ['spaghetti'] },
@@ -17,9 +17,13 @@ test('everything not struck is bought, with the quantity on screen', () => {
   assert.equal(boughtItems(items, new Set()).length, 3);
 });
 
-test('the confirm dialog counts lines bought and lines staying', () => {
-  assert.deepEqual(confirmCounts(items, new Set(['chleb'])), { bought: 2, remaining: 1 });
-  assert.deepEqual(confirmCounts([], new Set()), { bought: 0, remaining: 0 });
+test('the confirm dialog lists what stays on the list, as shown', () => {
+  assert.equal(confirmMessage(items, new Set()), 'Wszystkie produkty zostały kupione i zostaną usunięte z listy.');
+  assert.equal(
+    confirmMessage(items, new Set(['jablka', 'chleb'])),
+    'Zakupy, które nie zostały kupione, pozostaną na liście:\n- Jabłka (5x, spaghetti)\n- chleb (2x)\n\nReszta zostanie usunięta.',
+  );
+  assert.equal(confirmMessage(items, new Set(['jablka', 'mleko', 'chleb'])), 'Nic nie zostało kupione. Lista się nie zmieni.');
 });
 
 test('the current group is the last one starting at or above the middle line', () => {

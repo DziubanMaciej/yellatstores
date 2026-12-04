@@ -186,6 +186,7 @@ dialog::backdrop {
 dialog p {
   margin: 4px 32px 16px 0;
   font-size: 1.1rem;
+  white-space: pre-line; /* multi-line texts, e.g. the Zakończ zakupy list */
 }
 
 dialog .close {

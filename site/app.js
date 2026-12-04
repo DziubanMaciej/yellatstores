@@ -7,7 +7,7 @@ import { groupItems } from './lib/group.js';
 import { formatItem, itemKey, prepareItems } from './lib/items.js';
 import { renderLayoutSvg } from './lib/map.js';
 import { parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
-import { boughtItems, confirmCounts, currentGroup } from './lib/shopping.js';
+import { boughtItems, confirmMessage, currentGroup } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
 const $ = (id) => document.getElementById(id);
@@ -409,8 +409,7 @@ async function confirmLeaving() {
 
 async function finishShopping() {
   const { account, store, items, struck } = shopping;
-  const { bought, remaining } = confirmCounts(items, struck);
-  const choice = await ask(`Kupione: ${bought}. Zostaje na liście: ${remaining}.`, [
+  const choice = await ask(confirmMessage(items, struck), [
     { label: 'Zakończ zakupy', value: true, primary: true },
     { label: 'Anuluj', value: false },
   ]);

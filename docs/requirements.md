@@ -213,8 +213,14 @@ Picked every time, never remembered.
   the map.
 - **Tapping a highlighted section** on the map scrolls the list smoothly so that its group is at
   the top, and it becomes current until you scroll yourself. Tapping a dimmed section or a group header does nothing.
-- **Zakończ zakupy** button at the bottom of the list. It asks first: *Kupione: 8. Zostaje na
-  liście: 2.* [Zakończ zakupy] [Anuluj]. Then:
+- **Zakończ zakupy** button at the bottom of the list. It asks first, [Zakończ zakupy] [Anuluj],
+  with one of:
+  - nothing struck: *Wszystkie produkty zostały kupione i zostaną usunięte z listy.*
+  - some struck: *Zakupy, które nie zostały kupione, pozostaną na liście:* then one line per
+    struck item (`- mleko (2x)`), then *Reszta zostanie usunięta.*
+  - everything struck: *Nic nie zostało kupione. Lista się nie zmieni.*
+
+  Then:
   - Every item **not struck** counts as bought. The Worker subtracts the **quantities that were on
     screen**, and an item with nothing left is removed. So an item added meanwhile (or more of the
     same product) stays on the list, and items deleted meanwhile are ignored.
