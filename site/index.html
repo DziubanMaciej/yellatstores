@@ -8,6 +8,13 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon-192.png" />
     <link rel="stylesheet" href="style.css" />
+    <script>
+      // Theme from settings, applied before the page draws (no flash). "system" = no attribute.
+      try {
+        const theme = JSON.parse(localStorage.getItem('theme'));
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -22,17 +29,6 @@
         <button class="primary" type="submit">Zapisz</button>
       </form>
 
-      <section id="settings-view" class="settings" hidden>
-        <h2>Listy</h2>
-        <div id="accounts" class="big-buttons"></div>
-        <form id="new-list" class="form">
-          <label for="new-list-name">Nowa lista</label>
-          <p id="new-list-message" class="message error" hidden></p>
-          <input id="new-list-name" maxlength="40" placeholder="Nazwa listy" autocomplete="off" required />
-          <button id="create-account" class="primary" type="submit">Załóż listę</button>
-        </form>
-      </section>
-
       <section id="missing-view" hidden>
         <p>Nie znaleziono listy.</p>
         <a href="#ustawienia">Ustawienia</a>
@@ -45,6 +41,24 @@
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.5 7.5 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.5 7.5 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.8 7.8 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
         </a>
       </nav>
+
+      <section id="settings-view" class="settings" hidden>
+        <h2>Listy</h2>
+        <div id="accounts" class="big-buttons"></div>
+        <form id="new-list" class="form">
+          <label for="new-list-name">Nowa lista</label>
+          <p id="new-list-message" class="message error" hidden></p>
+          <input id="new-list-name" maxlength="40" placeholder="Nazwa listy" autocomplete="off" required />
+          <button id="create-account" class="primary" type="submit">Załóż listę</button>
+        </form>
+
+        <h2>Wygląd</h2>
+        <div id="theme" class="choice">
+          <label><input type="radio" name="theme" value="system" /> Jak w telefonie</label>
+          <label><input type="radio" name="theme" value="light" /> Jasny</label>
+          <label><input type="radio" name="theme" value="dark" /> Ciemny</label>
+        </div>
+      </section>
 
       <section id="add-view" hidden>
         <button id="notifications" class="notifications" type="button" hidden>Włącz powiadomienia</button>

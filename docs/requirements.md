@@ -57,9 +57,9 @@ should look good on a PC too.
   dashboard if ever needed).
 - An unknown account id shows *Nie znaleziono listy* and a link to settings (`#ustawienia`).
 
-**`localStorage`** holds only the secret, whether notifications are on for this phone, and the
+**`localStorage`** holds only the secret, whether notifications are on for this phone, the
 **opened accounts** (id and name of each account this phone has opened, in the order first
-opened). Nothing else
+opened), and the **theme** (§2.10). Nothing else
 (in particular, not the last store).
 
 ### 2.2 Pages and URLs
@@ -249,6 +249,8 @@ id), so the start page (§2.2) takes you to your list.
 
 Opened with the cog (or from the start page). Sections:
 - **Listy**: switch to another opened list, or create one (§2.2).
+- **Wygląd**: *Jak w telefonie* (the default: follows the phone's light/dark setting), *Jasny*,
+  *Ciemny*. Kept in `localStorage` and applied before the page draws, so there's no flash.
 
 ## 3. Worker
 

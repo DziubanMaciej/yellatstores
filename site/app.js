@@ -1,6 +1,6 @@
 // DOM wiring only; all list logic is in lib/ and api.js. Pages follow the URL fragment
 // (lib/route.js, docs/requirements.md §2.2). localStorage keeps only the secret, the opened
-// accounts, and which account this phone gets notifications for.
+// accounts, which account this phone gets notifications for, and the theme.
 
 import { ApiError, createApi } from './api.js';
 import { groupItems } from './lib/group.js';
@@ -168,6 +168,10 @@ function showSettings() {
     }),
   );
   $('new-list-message').hidden = true;
+  const theme = storage.get('theme', 'system');
+  for (const input of document.querySelectorAll('#theme input')) {
+    input.checked = input.value === theme;
+  }
   if (route.account === null) {
     show('settings-view');
   } else {
@@ -476,6 +480,15 @@ $('new-list').addEventListener('submit', async (event) => {
     $('new-list-name').value = '';
     storage.set('accounts', rememberAccount(accounts(), id, name));
     location.hash = routeHash({ page: 'add', account: id });
+  }
+});
+$('theme').addEventListener('change', (event) => {
+  const theme = event.target.value;
+  storage.set('theme', theme);
+  if (theme === 'system') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = theme;
   }
 });
 $('add-text').addEventListener('input', updateAddButton);

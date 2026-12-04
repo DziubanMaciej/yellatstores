@@ -1,15 +1,58 @@
 :root {
+  --bg: #fff;
+  --surface: #f6f7f9; /* buttons, big buttons */
+  --field: #fff; /* inputs, dialogs */
   --ink: #1d232a;
   --muted: #69727d;
   --line: #d5d9de;
   --accent: #2563eb;
+  --on-accent: #fff;
   --section-fill: #dbe7ff;
   --section-stroke: #3b5fc4;
+  --section-current: #9dbbf5;
   --dim-fill: #eef0f3;
   --dim-stroke: #b3bac3;
   --error: #b42318;
+  color-scheme: light;
   font-family: system-ui, sans-serif;
   color: var(--ink);
+}
+
+/* Dark: chosen in settings (data-theme="dark"), or following the phone unless "light" was chosen */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #121417;
+    --surface: #1f2328;
+    --field: #1a1d21;
+    --ink: #e6e8eb;
+    --muted: #9aa3ad;
+    --line: #353b42;
+    --accent: #4d84f5;
+    --section-fill: #1e335f;
+    --section-stroke: #6f97ec;
+    --section-current: #2f56a8;
+    --dim-fill: #22262b;
+    --dim-stroke: #4a525c;
+    --error: #f97066;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #121417;
+  --surface: #1f2328;
+  --field: #1a1d21;
+  --ink: #e6e8eb;
+  --muted: #9aa3ad;
+  --line: #353b42;
+  --accent: #4d84f5;
+  --section-fill: #1e335f;
+  --section-stroke: #6f97ec;
+  --section-current: #2f56a8;
+  --dim-fill: #22262b;
+  --dim-stroke: #4a525c;
+  --error: #f97066;
+  color-scheme: dark;
 }
 
 [hidden] {
@@ -19,7 +62,7 @@
 body {
   margin: 0;
   padding: 12px;
-  background: #fff;
+  background: var(--bg);
 }
 
 main {
@@ -42,7 +85,7 @@ button {
   padding: 8px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #f6f7f9;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
@@ -50,7 +93,7 @@ button {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 button:disabled {
@@ -80,7 +123,8 @@ button:disabled {
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
+  color: var(--ink);
 }
 
 .form textarea {
@@ -105,7 +149,7 @@ button:disabled {
   padding: 18px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #f6f7f9;
+  background: var(--surface);
   color: var(--ink);
   font-size: 1.15rem;
   font-weight: 600;
@@ -186,6 +230,8 @@ button:disabled {
 /* Dialog */
 dialog {
   border: none;
+  background: var(--field);
+  color: var(--ink);
   border-radius: 12px;
   padding: 16px;
   max-width: min(420px, calc(100vw - 32px));
@@ -209,6 +255,20 @@ dialog .close {
   line-height: 1.4;
   border: none;
   background: none;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.choice label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 1.05rem;
 }
 
 .dialog-buttons {
@@ -367,16 +427,16 @@ body.shopping main {
 
 .store-map .badge circle {
   fill: var(--accent);
-  stroke: #fff;
+  stroke: var(--bg);
 }
 
 .store-map .badge text {
-  fill: #fff;
+  fill: var(--on-accent);
   font-weight: 700;
 }
 
 .store-map .section.current > rect {
-  fill: #9dbbf5;
+  fill: var(--section-current);
   stroke-width: 3px;
 }
 
