@@ -78,8 +78,6 @@ opened), and the **theme** (§2.10). Nothing else
   opens settings. Changing lists is rare, so it lives there rather than in plain sight.
 - Each step adds a history entry, so the phone's Back button works.
 - An unknown store name in the URL shows the store choice.
-- The account page shows a **Włącz powiadomienia** button until this phone has notifications on
-  (see §2.6).
 
 ### 2.3 Dodaj do listy
 
@@ -164,12 +162,12 @@ notes. `jabłka (5x, spaghetti)`, `mleko (bez laktozy)`, `chleb`.
 
 ### 2.6 Notifications (Web Push)
 
-- **Włącz powiadomienia** (on the Dodaj tab) asks Android for permission and registers this
-  phone's subscription with the account. Then the button disappears (the state is kept in
-  `localStorage`). A phone gets one account's notifications: on another account the button shows
-  again, and tapping it moves the phone there. If permission is refused, the site says
-  *Powiadomienia są zablokowane. Włącz je w ustawieniach telefonu.*
-- Turning them off is done in Android's settings. There's no button in the app.
+- Turned on and off in **settings → Powiadomienia** (§2.10), which shows the state for this phone
+  and the open list: *Włączone* [Wyłącz], *Wyłączone* [Włącz], *Zablokowane w ustawieniach
+  telefonu.* (permission refused; no button), or *Ten telefon nie obsługuje powiadomień.*
+- *Włącz* asks Android for permission and registers this phone's subscription with the account.
+  *Wyłącz* removes it from the account and from the phone. A phone gets one account's
+  notifications: turning them on in another list moves the phone there.
 - **When:**
   - **Items added** (each Dodaj): title *Lista zakupów*, body *Dodano: jabłka (2x), mleko, chleb*.
     At most 5 items, then *i N więcej*.
@@ -249,6 +247,7 @@ id), so the start page (§2.2) takes you to your list.
 
 Opened with the cog (or from the start page). Sections:
 - **Listy**: switch to another opened list, or create one (§2.2).
+- **Powiadomienia** (only with a list open): the state and an on/off button (§2.6).
 - **Wygląd**: *Jak w telefonie* (the default: follows the phone's light/dark setting), *Jasny*,
   *Ciemny*. Kept in `localStorage` and applied before the page draws, so there's no flash.
 

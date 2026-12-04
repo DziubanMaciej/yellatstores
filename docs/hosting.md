@@ -138,7 +138,7 @@ Claude does this part with you (Phase 9/13), using the token from `.secrets.json
   `wrangler.jsonc`.
 - ✅ `node scripts/vapid-keys.js dev` and `… prod`: the private keys go straight into the Worker
   secrets, the public keys into `wrangler.jsonc`. Running it again makes new keys, and every phone
-  then has to tap *Włącz powiadomienia* again.
+  then has to turn notifications on again (settings → Powiadomienia → Włącz).
 - For each env: `npx wrangler secret put SECRET` and `… VAPID_PRIVATE_KEY` (`--env=""` for prod, `--env dev`
   for dev). You type the prod secret yourself; it isn't stored anywhere in the repo folder.
 
@@ -154,7 +154,7 @@ Repo → **Settings** → **Secrets and variables** → **Actions** → **New re
 ### 8. First deploy
 Push to `master`. Actions tab → *Deploy*: it goes green, and the app is at
 `https://yellatstores.<subdomain>.workers.dev`. Open it on each phone, type the prod secret,
-bookmark your account link, and tap *Włącz powiadomienia*.
+bookmark your account link, and turn notifications on (cog → Powiadomienia → Włącz).
 
 ### 9. Retire stores.yellatcomputers.com
 Once the new address works:
@@ -186,7 +186,7 @@ workers. To test notifications on a phone, use the dev address on workers.dev.
 | `npm test` fails at once saying a secret is missing | `.secrets.json` is missing or incomplete (see above). In CI: a GitHub secret is missing. |
 | wrangler says "Authentication error" | The token expired, or lacks the D1 permission. Create a new one (step 4). |
 | The site keeps asking for the password | Wrong secret for this environment (prod and dev differ). |
-| No notifications | Permission denied in Android's settings for Chrome/the site, or battery saver. Tap *Włącz powiadomienia* again after allowing. |
+| No notifications | Permission denied in Android's settings for Chrome/the site, or battery saver. Then cog → Powiadomienia → Włącz again. |
 | A request fails with a Cloudflare error page (1027) | A free-plan daily limit was hit. It resets at midnight UTC. |
 
 ## Sources

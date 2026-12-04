@@ -1,7 +1,7 @@
 // Creates the notification (VAPID) key pair for an environment: node scripts/vapid-keys.js dev|prod
 // The private key goes straight into the Worker's secrets (never printed or saved); the public key
 // is printed, to put into wrangler.jsonc (vars.VAPID_PUBLIC_KEY). One-time setup: new keys make
-// every phone's subscription invalid, so each phone has to tap "Włącz powiadomienia" again.
+// every phone's subscription invalid, so each phone has to turn notifications on again.
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

@@ -58,10 +58,15 @@
           <label><input type="radio" name="theme" value="light" /> Jasny</label>
           <label><input type="radio" name="theme" value="dark" /> Ciemny</label>
         </div>
+
+        <div id="notifications-settings">
+          <h2>Powiadomienia</h2>
+          <p id="notifications-state"></p>
+          <button id="notifications-toggle" type="button" hidden></button>
+        </div>
       </section>
 
       <section id="add-view" hidden>
-        <button id="notifications" class="notifications" type="button" hidden>Włącz powiadomienia</button>
         <form id="add-form" class="form">
           <textarea id="add-text" rows="6" placeholder="Jedna pozycja w linii, np.&#10;2 mleko (bez laktozy)&#10;chleb"></textarea>
           <button id="add" class="primary" type="submit" disabled>Dodaj</button>

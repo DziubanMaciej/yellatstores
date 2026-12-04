@@ -45,5 +45,6 @@ export function createApi({ fetch, secret }) {
     finishShopping: (account, store, bought) => request('POST', `accounts/${account}/shopping`, { store, bought }),
     pushKey: async () => (await request('GET', 'push-key')).key,
     subscribe: (account, subscription) => request('POST', `accounts/${account}/subscriptions`, subscription),
+    unsubscribe: (account, endpoint) => request('DELETE', `accounts/${account}/subscriptions`, { endpoint }),
   };
 }

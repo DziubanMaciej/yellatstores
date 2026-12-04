@@ -106,3 +106,7 @@ export async function saveSubscription(db, account, { endpoint, keys }) {
     .bind(endpoint, account, keys.p256dh, keys.auth)
     .run();
 }
+
+export async function deleteSubscription(db, account, endpoint) {
+  await db.prepare('DELETE FROM subscriptions WHERE account = ? AND endpoint = ?').bind(account, endpoint).run();
+}

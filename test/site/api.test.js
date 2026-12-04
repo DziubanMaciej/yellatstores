@@ -24,6 +24,7 @@ test('each call sends the secret and the right request', async () => {
   await api.finishShopping('3fabc981ff', 'Lidl', [{ name: 'mleko', quantity: 2 }]);
   assert.equal(await api.pushKey(), 'BKey');
   await api.subscribe('3fabc981ff', { endpoint: 'https://push.test/x', keys: { p256dh: 'k', auth: 'a' } });
+  await api.unsubscribe('3fabc981ff', 'https://push.test/x');
   assert.deepEqual(
     calls.map((c) => [c.method, c.url, c.body]),
     [
@@ -34,6 +35,7 @@ test('each call sends the secret and the right request', async () => {
       ['POST', '/api/accounts/3fabc981ff/shopping', { store: 'Lidl', bought: [{ name: 'mleko', quantity: 2 }] }],
       ['GET', '/api/push-key', undefined],
       ['POST', '/api/accounts/3fabc981ff/subscriptions', { endpoint: 'https://push.test/x', keys: { p256dh: 'k', auth: 'a' } }],
+      ['DELETE', '/api/accounts/3fabc981ff/subscriptions', { endpoint: 'https://push.test/x' }],
     ],
   );
   assert.ok(calls.every((c) => c.headers.authorization === 'Bearer pass'));

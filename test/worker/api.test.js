@@ -247,3 +247,23 @@ test('bad subscriptions give 400; unknown accounts 404', async () => {
   }
   assert.equal((await call('POST', 'accounts/0123456789/subscriptions', subscription('https://push.test/x'))).status, 404);
 });
+
+test('turning notifications off removes the phone from the account', async () => {
+  const id = await newAccount();
+  await call('POST', `accounts/${id}/subscriptions`, subscription('https://push.test/me'));
+  await call('POST', `accounts/${id}/subscriptions`, subscription('https://push.test/asia'));
+  assert.deepEqual(await call('DELETE', `accounts/${id}/subscriptions`, { endpoint: 'https://push.test/me' }), { status: 200, body: {} });
+  assert.equal((await call('DELETE', `accounts/${id}/subscriptions`, { endpoint: 'https://push.test/me' })).status, 200); // again: fine
+  await call('POST', `accounts/${id}/items`, { items: [item('mleko')] });
+  assert.deepEqual(pushed.map(([endpoint]) => endpoint), ['https://push.test/asia']);
+  assert.equal((await call('DELETE', `accounts/${id}/subscriptions`, {})).status, 400);
+});
+
+test('a phone can only be removed from the account it belongs to', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  await call('POST', `accounts/${a}/subscriptions`, subscription('https://push.test/phone'));
+  await call('DELETE', `accounts/${b}/subscriptions`, { endpoint: 'https://push.test/phone' });
+  await call('POST', `accounts/${a}/items`, { items: [item('mleko')] });
+  assert.equal(pushed.length, 1);
+});

@@ -276,7 +276,8 @@ because headless Firefox can't reach Mozilla's push service from the dev machine
    and the docs.
 2. 👤 Push to master (CI deploys prod).
 3. 👤 On both phones: open the prod address, type the prod secret, create the list (one of you)
-   and send the link to the other, *Włącz powiadomienia*, add to the home screen.
+   and send the link to the other, turn notifications on (cog → Powiadomienia → Włącz), add to the
+   home screen.
 4. 👤 Retire stores.yellatcomputers.com ([hosting.md](hosting.md) step 9): delete the DNS record at
    Hostinger, unpublish the GitHub Pages site.
 5. Later, once notifications are known to work: switch them to "everyone except the sender"

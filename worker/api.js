@@ -3,7 +3,7 @@
 // Worker alive for the notifications after the response. send(subscription, message) is the
 // push sender (replaced in tests).
 
-import { accountExists, accountName, addItems, confirmShopping, createAccount, deleteItem, listItems, saveSubscription } from './db.js';
+import { accountExists, accountName, addItems, confirmShopping, createAccount, deleteItem, deleteSubscription, listItems, saveSubscription } from './db.js';
 import { normalize } from '../site/lib/normalize.js';
 import { addedMessage, notifyAccount, removedMessage, shoppingDoneMessage } from './notify.js';
 import { sendPush } from './push.js';
@@ -82,6 +82,10 @@ async function route(request, env, notify) {
       throw new HttpError(404, 'no such account');
     }
     await saveSubscription(db, account, subscription);
+    return {};
+  } else if (action.length === 1 && action[0] === 'subscriptions' && method === 'DELETE') {
+    const { endpoint } = await readBody(request, { endpoint: isPushEndpoint });
+    await deleteSubscription(db, account, endpoint); // nothing to do if it's not there
     return {};
   } else {
     throw new HttpError(404, 'not found');

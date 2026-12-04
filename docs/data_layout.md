@@ -204,5 +204,6 @@ An item in requests and responses: `{ "name": "jabłka", "quantity": 5, "notes":
 | `POST /api/accounts/<id>/shopping` | `{ "store": "Biedronka Hynka", "bought": [{ "name", "quantity" }…] }` | Subtracts; *Zakupy zrobione* notification | `{ "name", "items" }` |
 | `GET /api/push-key` | — | | `{ "key": "<VAPID public key>" }` |
 | `POST /api/accounts/<id>/subscriptions` | a `PushSubscription` as JSON | Saves it for this account | `{}` |
+| `DELETE /api/accounts/<id>/subscriptions` | `{ "endpoint": "https://…" }` | Removes that phone from this account (no error if it isn't there) | `{}` |
 
 Anything else under `/api/` gives `404`. Bad bodies give `400`.

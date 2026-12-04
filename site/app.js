@@ -178,6 +178,7 @@ function showSettings() {
     showTabs('settings');
     show('settings-view', { tabs: true });
   }
+  updateNotificationsSetting();
 }
 
 function showTabs(active) {
@@ -208,7 +209,6 @@ async function showAdd() {
   showTabs('add');
   show('add-view', { tabs: true });
   updateAddButton();
-  updateNotificationsButton();
   if (listAccount !== account) {
     $('list').replaceChildren();
   }
@@ -285,20 +285,67 @@ async function removeItem(item) {
   }
 }
 
-// ---- Notifications (docs/requirements.md §2.6) ----
+// ---- Notifications (docs/requirements.md §2.6, §2.10) ----
 
 const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-// Shown until this phone gets this account's notifications (a phone gets one account's).
-function updateNotificationsButton() {
-  $('notifications').hidden = !pushSupported || (Notification.permission === 'granted' && storage.get('notifications', null) === route.account);
+async function currentSubscription() {
+  return (await navigator.serviceWorker.ready).pushManager.getSubscription();
 }
 
-async function enableNotifications() {
+// 'unsupported' | 'blocked' | 'on' | 'off', for this phone and the open list. A phone gets one
+// list's notifications.
+async function notificationsState(account) {
+  if (!pushSupported) {
+    return 'unsupported';
+  }
+  if (Notification.permission === 'denied') {
+    return 'blocked';
+  }
+  const on = Notification.permission === 'granted' && storage.get('notifications', null) === account && (await currentSubscription()) !== null;
+  return on ? 'on' : 'off';
+}
+
+const STATE_TEXT = {
+  unsupported: 'Ten telefon nie obsługuje powiadomień.',
+  blocked: 'Zablokowane w ustawieniach telefonu.',
+  on: 'Włączone',
+  off: 'Wyłączone',
+};
+
+async function updateNotificationsSetting() {
   const account = route.account;
-  if ((await Notification.requestPermission()) !== 'granted') {
-    showError('Powiadomienia są zablokowane. Włącz je w ustawieniach telefonu.');
+  $('notifications-settings').hidden = account === null;
+  if (account === null) {
     return;
+  }
+  const state = await notificationsState(account);
+  if (route.page !== 'settings' || route.account !== account) {
+    return;
+  }
+  $('notifications-state').textContent = STATE_TEXT[state];
+  $('notifications-toggle').hidden = state === 'unsupported' || state === 'blocked';
+  $('notifications-toggle').textContent = state === 'on' ? 'Wyłącz' : 'Włącz';
+  $('notifications-toggle').className = state === 'on' ? '' : 'primary';
+}
+
+async function toggleNotifications() {
+  $('notifications-toggle').disabled = true;
+  try {
+    if ((await notificationsState(route.account)) === 'on') {
+      await disableNotifications(route.account);
+    } else {
+      await enableNotifications(route.account);
+    }
+  } finally {
+    $('notifications-toggle').disabled = false;
+    await updateNotificationsSetting();
+  }
+}
+
+async function enableNotifications(account) {
+  if ((await Notification.requestPermission()) !== 'granted') {
+    return; // the state line then says it's blocked
   }
   const key = await call(api.pushKey());
   if (key === undefined) {
@@ -314,11 +361,19 @@ async function enableNotifications() {
     subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     if ((await call(api.subscribe(account, subscription.toJSON()))) !== undefined) {
       storage.set('notifications', account);
-      updateNotificationsButton();
     }
   } catch (error) {
     showError(`Nie udało się włączyć powiadomień (${error.message}).`);
   }
+}
+
+async function disableNotifications(account) {
+  const subscription = await currentSubscription();
+  if (subscription !== null && (await call(api.unsubscribe(account, subscription.endpoint))) === undefined) {
+    return; // keep it on: the server would still send
+  }
+  await subscription?.unsubscribe();
+  storage.set('notifications', null);
 }
 
 const base64Url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -492,7 +547,7 @@ $('theme').addEventListener('change', (event) => {
   }
 });
 $('add-text').addEventListener('input', updateAddButton);
-$('notifications').addEventListener('click', enableNotifications);
+$('notifications-toggle').addEventListener('click', toggleNotifications);
 $('add-form').addEventListener('submit', (event) => {
   event.preventDefault();
   addToList();
