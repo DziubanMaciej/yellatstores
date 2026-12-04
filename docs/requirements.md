@@ -205,7 +205,7 @@ Picked every time, never remembered.
   - **Do not show section ids** anywhere on the site. They are an editor-only aid; render the
     map without the `showIds` option.
 - **Layout**: the map is **pinned and always visible**; only the list scrolls.
-  - Phones: the map at the top, taking at most about 40% of the screen height, the list below.
+  - Phones: the map at the top, taking at most about 32% of the screen height, the list below.
   - Screens 800px and wider: side by side, the list on the left, the map on the right.
 - **Current group**: the topmost group in the visible part of the list. It is highlighted
   together with its section on the map, and this follows scrolling. Before any scrolling it's the

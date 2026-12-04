@@ -240,3 +240,4 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 | Topic | Decision |
 |-------|----------|
 | Delete notification | Deleting an item notifies too: *Usunięto: mleko (3x)*. Supersedes "No notification on delete" (Round 11). |
+| Map on phones | At most 32% of the screen height (80% of the earlier 40%). |
