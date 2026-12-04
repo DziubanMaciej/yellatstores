@@ -6,7 +6,7 @@ import { ApiError, createApi } from './api.js';
 import { groupItems } from './lib/group.js';
 import { formatItem, itemKey, prepareItems } from './lib/items.js';
 import { renderLayoutSvg } from './lib/map.js';
-import { parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
+import { openedAccounts, parseRoute, rememberAccount, routeHash, startRoute } from './lib/route.js';
 import { boughtItems, confirmMessage, currentGroup } from './lib/shopping.js';
 import { fixList } from './lib/suggest.js';
 
@@ -68,17 +68,21 @@ async function call(promise) {
   try {
     return await promise;
   } catch (error) {
-    if (!(error instanceof ApiError)) {
-      throw error;
-    }
-    if (error.kind === 'secret') {
-      showSecret('Złe hasło');
-    } else if (error.kind === 'not-found') {
-      show('missing-view');
-    } else {
-      showError(NO_CONNECTION);
-    }
+    handleFailure(error);
     return undefined;
+  }
+}
+
+function handleFailure(error) {
+  if (!(error instanceof ApiError)) {
+    throw error;
+  }
+  if (error.kind === 'secret') {
+    showSecret('Złe hasło');
+  } else if (error.kind === 'not-found') {
+    show('missing-view');
+  } else {
+    showError(NO_CONNECTION);
   }
 }
 
@@ -131,7 +135,7 @@ async function render() {
   }
   switch (route.page) {
     case 'start':
-      location.replace(routeHash(startRoute(storage.get('accounts', []))));
+      location.replace(routeHash(startRoute(accounts())));
       return;
     case 'accounts':
       return showAccounts();
@@ -154,13 +158,14 @@ function showSecret(message) {
 
 function showAccounts() {
   $('accounts').replaceChildren(
-    ...storage.get('accounts', []).map((id) => {
+    ...accounts().map(({ id, name }) => {
       const link = document.createElement('a');
       link.href = `#${id}`;
-      link.textContent = id;
+      link.textContent = name ?? id;
       return link;
     }),
   );
+  $('new-list-message').hidden = true;
   show('accounts-view');
 }
 
@@ -171,14 +176,19 @@ function showTabs(active) {
   $('tab-shop').classList.toggle('active', active === 'shop');
 }
 
-// Loads the account's list; remembers the account once it loaded.
-async function loadItems(account) {
-  const items = await call(api.getItems(account));
-  if (items !== undefined) {
-    storage.set('accounts', rememberAccount(storage.get('accounts', []), account));
+const accounts = () => openedAccounts(storage.get('accounts', []));
+
+// Runs a list call ({ name, items }); remembers the account and its name once it answered.
+async function callList(account, promise) {
+  const result = await call(promise);
+  if (result === undefined) {
+    return undefined;
   }
-  return items;
+  storage.set('accounts', rememberAccount(accounts(), account, result.name));
+  return result.items;
 }
+
+const loadItems = (account) => callList(account, api.getItems(account));
 
 async function showAdd() {
   const account = route.account;
@@ -240,7 +250,7 @@ async function addToList() {
     return;
   }
   $('add').disabled = true;
-  const list = await call(api.addItems(account, items));
+  const list = await callList(account, api.addItems(account, items));
   updateAddButton();
   if (list !== undefined) {
     $('add-text').value = '';
@@ -255,7 +265,7 @@ async function removeItem(item) {
     { label: 'Anuluj', value: false },
   ]);
   if (choice) {
-    const list = await call(api.deleteItem(route.account, item.name));
+    const list = await callList(route.account, api.deleteItem(route.account, item.name));
     if (list !== undefined) {
       renderList(list);
     }
@@ -417,7 +427,7 @@ async function finishShopping() {
     return;
   }
   $('finish').disabled = true;
-  const list = await call(api.finishShopping(account, store, boughtItems(items, struck)));
+  const list = await callList(account, api.finishShopping(account, store, boughtItems(items, struck)));
   $('finish').disabled = false;
   if (list !== undefined) {
     shopping = null;
@@ -433,11 +443,29 @@ $('secret-view').addEventListener('submit', (event) => {
   storage.set('secret', $('secret').value.trim());
   render();
 });
-$('create-account').addEventListener('click', async () => {
+$('new-list').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const name = $('new-list-name').value.trim();
+  if (name === '') {
+    return;
+  }
   $('create-account').disabled = true;
-  const id = await call(api.createAccount());
-  $('create-account').disabled = false;
+  let id;
+  try {
+    id = await api.createAccount(name);
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'name-taken') {
+      $('new-list-message').textContent = 'Lista o tej nazwie już istnieje';
+      $('new-list-message').hidden = false;
+    } else {
+      handleFailure(error);
+    }
+  } finally {
+    $('create-account').disabled = false;
+  }
   if (id !== undefined) {
+    $('new-list-name').value = '';
+    storage.set('accounts', rememberAccount(accounts(), id, name));
     location.hash = routeHash({ page: 'add', account: id });
   }
 });

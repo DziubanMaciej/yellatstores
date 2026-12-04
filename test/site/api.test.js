@@ -15,10 +15,10 @@ function fakeFetch(status = 200, body = { items: [] }) {
 const item = { name: 'mleko', quantity: 2, notes: [] };
 
 test('each call sends the secret and the right request', async () => {
-  const { fetch, calls } = fakeFetch(200, { items: [item], id: '3fabc981ff', key: 'BKey' });
+  const { fetch, calls } = fakeFetch(200, { items: [item], name: 'Pimpki', id: '3fabc981ff', key: 'BKey' });
   const api = createApi({ fetch, secret: () => 'pass' });
-  assert.equal(await api.createAccount(), '3fabc981ff');
-  assert.deepEqual(await api.getItems('3fabc981ff'), [item]);
+  assert.equal(await api.createAccount('Pimpki'), '3fabc981ff');
+  assert.deepEqual(await api.getItems('3fabc981ff'), { items: [item], name: 'Pimpki', id: '3fabc981ff', key: 'BKey' });
   await api.addItems('3fabc981ff', [item]);
   await api.deleteItem('3fabc981ff', 'sok 100%/jabłko');
   await api.finishShopping('3fabc981ff', 'Lidl', [{ name: 'mleko', quantity: 2 }]);
@@ -27,7 +27,7 @@ test('each call sends the secret and the right request', async () => {
   assert.deepEqual(
     calls.map((c) => [c.method, c.url, c.body]),
     [
-      ['POST', '/api/accounts', undefined],
+      ['POST', '/api/accounts', { name: 'Pimpki' }],
       ['GET', '/api/accounts/3fabc981ff/items', undefined],
       ['POST', '/api/accounts/3fabc981ff/items', { items: [item] }],
       ['DELETE', '/api/accounts/3fabc981ff/items/sok%20100%25%2Fjab%C5%82ko', undefined],
@@ -52,6 +52,7 @@ test('failures become ApiErrors of a kind the page can act on', async () => {
   };
   assert.equal(await kindOf(fakeFetch(401).fetch), 'secret');
   assert.equal(await kindOf(fakeFetch(404).fetch), 'not-found');
+  assert.equal(await kindOf(fakeFetch(409).fetch), 'name-taken');
   assert.equal(await kindOf(fakeFetch(500).fetch), 'network');
   assert.equal(await kindOf(async () => { throw new TypeError('Failed to fetch'); }), 'network');
 });

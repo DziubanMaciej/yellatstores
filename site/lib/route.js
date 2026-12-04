@@ -46,12 +46,18 @@ export function routeHash(route) {
   }
 }
 
-// The opened accounts (ids, in the order first opened) with id added if it's new.
-export function rememberAccount(accounts, id) {
-  return accounts.includes(id) ? accounts : [...accounts, id];
+// The opened accounts, [{ id, name }] in the order first opened (name null for lists without
+// one). Older phones stored bare ids; they read as accounts without a name until opened again.
+export function openedAccounts(stored) {
+  return Array.isArray(stored) ? stored.map((a) => (typeof a === 'string' ? { id: a, name: null } : a)) : [];
+}
+
+// The opened accounts with this one added, or its name updated.
+export function rememberAccount(accounts, id, name) {
+  return accounts.some((a) => a.id === id) ? accounts.map((a) => (a.id === id ? { id, name } : a)) : [...accounts, { id, name }];
 }
 
 // Where the start page goes: the only opened account, otherwise the account list.
 export function startRoute(accounts) {
-  return accounts.length === 1 ? { page: 'add', account: accounts[0] } : { page: 'accounts' };
+  return accounts.length === 1 ? { page: 'add', account: accounts[0].id } : { page: 'accounts' };
 }

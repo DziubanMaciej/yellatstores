@@ -30,7 +30,7 @@ test('every subscription of the account gets it; gone ones are deleted; failures
   const db = createD1();
   const insert = (endpoint, account) =>
     db.prepare("INSERT INTO subscriptions (endpoint, account, p256dh, auth) VALUES (?, ?, 'k', 'a')").bind(endpoint, account).run();
-  await db.prepare("INSERT INTO accounts VALUES ('aaaaaaaaaa', 'now'), ('bbbbbbbbbb', 'now')").run();
+  await db.prepare("INSERT INTO accounts (id, created_at) VALUES ('aaaaaaaaaa', 'now'), ('bbbbbbbbbb', 'now')").run();
   await insert('https://p.test/ok', 'aaaaaaaaaa');
   await insert('https://p.test/gone', 'aaaaaaaaaa');
   await insert('https://p.test/expired', 'aaaaaaaaaa');

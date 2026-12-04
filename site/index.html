@@ -25,7 +25,12 @@
       <section id="accounts-view" hidden>
         <h1>Listy</h1>
         <div id="accounts" class="big-buttons"></div>
-        <button id="create-account" class="primary" type="button">Załóż listę</button>
+        <form id="new-list" class="form">
+          <label for="new-list-name">Nowa lista</label>
+          <p id="new-list-message" class="message error" hidden></p>
+          <input id="new-list-name" maxlength="40" placeholder="Nazwa listy" autocomplete="off" required />
+          <button id="create-account" class="primary" type="submit">Załóż listę</button>
+        </form>
       </section>
 
       <section id="missing-view" hidden>

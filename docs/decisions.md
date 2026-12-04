@@ -243,3 +243,4 @@ The stateless site is replaced by a shared, stored shopping list. The answers so
 | Map on phones | At most 32% of the screen height (80% of the earlier 40%). |
 | Current group | The group at the middle of the list's visible area, not the topmost one. A section tapped on the map stays current until the user scrolls. |
 | Confirm dialog | Lists the struck (kept) items instead of counts, or says everything was bought. When everything is struck: *Nic nie zostało kupione. Lista się nie zmieni.* Supersedes the counts text (Round 12). |
+| List names | Each list has a name, chosen when it's created (1–40 characters), unique compared normalised. Lists made before names have none and show their id. No renaming in the app. Dev list `97486d87e1` was named *Pimpki* by hand. Supersedes "no account names" (Round 12). |

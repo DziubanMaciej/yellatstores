@@ -32,8 +32,9 @@ async function call(method, path, body, { secret = SECRET, raw } = {}) {
   return { status: response.status, body: await response.json() };
 }
 
-async function newAccount() {
-  const { status, body } = await call('POST', 'accounts');
+let lists = 0;
+async function newAccount(name = `Lista ${++lists}`) {
+  const { status, body } = await call('POST', 'accounts', { name });
   assert.equal(status, 200);
   return body.id;
 }
@@ -48,11 +49,33 @@ test('every request needs the secret', async () => {
   assert.equal((await call('POST', 'accounts', undefined, { secret: 'undefined' })).status, 401);
 });
 
-test('a new account has a 10-hex-character id and an empty list', async () => {
-  const id = await newAccount();
-  assert.match(id, /^[0-9a-f]{10}$/);
-  assert.notEqual(await newAccount(), id);
-  assert.deepEqual(await call('GET', `accounts/${id}/items`), { status: 200, body: { items: [] } });
+test('a new account has a 10-hex-character id, its name and an empty list', async () => {
+  const created = await call('POST', 'accounts', { name: '  Pimpki ' });
+  assert.equal(created.status, 200);
+  assert.match(created.body.id, /^[0-9a-f]{10}$/);
+  assert.equal(created.body.name, 'Pimpki');
+  assert.notEqual(await newAccount(), created.body.id);
+  assert.deepEqual(await call('GET', `accounts/${created.body.id}/items`), { status: 200, body: { name: 'Pimpki', items: [] } });
+});
+
+test('list names are unique, compared normalised', async () => {
+  await newAccount('Pimpki');
+  for (const name of ['Pimpki', 'pimpki', ' PIMPKI ', 'Pímpki']) {
+    assert.deepEqual(await call('POST', 'accounts', { name }), { status: 409, body: { error: 'name taken' } }, name);
+  }
+  assert.equal((await call('POST', 'accounts', { name: 'Pimpki 2' })).status, 200);
+});
+
+test('a list needs a name of at most 40 characters', async () => {
+  for (const body of [undefined, {}, { name: '' }, { name: '  ' }, { name: 5 }, { name: 'x'.repeat(41) }]) {
+    assert.equal((await call('POST', 'accounts', body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await call('POST', 'accounts', { name: 'x'.repeat(40) })).status, 200);
+});
+
+test('lists made before names existed have none', async () => {
+  await env.DB.prepare("INSERT INTO accounts (id, created_at) VALUES ('aaaaaaaaaa', 'then')").run();
+  assert.deepEqual(await call('GET', 'accounts/aaaaaaaaaa/items'), { status: 200, body: { name: null, items: [] } });
 });
 
 test('unknown accounts and paths give 404', async () => {

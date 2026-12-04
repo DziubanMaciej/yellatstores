@@ -3,12 +3,30 @@
 
 import { normalize } from '../site/lib/normalize.js';
 
-export async function createAccount(db, id) {
-  await db.prepare('INSERT INTO accounts (id, created_at) VALUES (?, ?)').bind(id, new Date().toISOString()).run();
+// false when another list already has this name (compared normalised).
+export async function createAccount(db, id, name) {
+  try {
+    await db
+      .prepare('INSERT INTO accounts (id, created_at, name, name_key) VALUES (?, ?, ?, ?)')
+      .bind(id, new Date().toISOString(), name, normalize(name))
+      .run();
+    return true;
+  } catch (error) {
+    if (/UNIQUE/.test(error.message) && /name_key/.test(error.message)) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+// The list's name (null for lists made before names existed), or undefined: no such account.
+export async function accountName(db, id) {
+  const row = await db.prepare('SELECT name FROM accounts WHERE id = ?').bind(id).first();
+  return row === null ? undefined : row.name;
 }
 
 export async function accountExists(db, id) {
-  return (await db.prepare('SELECT 1 FROM accounts WHERE id = ?').bind(id).first()) !== null;
+  return (await accountName(db, id)) !== undefined;
 }
 
 // [{ name, quantity, notes }] in list order, notes in the order they were added.

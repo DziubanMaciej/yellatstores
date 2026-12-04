@@ -38,7 +38,7 @@ test('the API needs the dev secret', async () => {
 });
 
 test('a whole list round: add, merge, delete, shop', async () => {
-  const created = await api('POST', 'accounts');
+  const created = await api('POST', 'accounts', { name: `live ${Date.now()}` });
   assert.equal(created.status, 200);
   const id = created.body.id;
   assert.match(id, /^[0-9a-f]{10}$/);
@@ -59,9 +59,9 @@ test('a whole list round: add, merge, delete, shop', async () => {
 test('notification endpoints: the push key, and subscribing (an unreachable phone does not break adding)', async () => {
   const { body } = await api('GET', 'push-key');
   assert.match(body.key, /^B[A-Za-z0-9_-]{86}$/); // uncompressed P-256 public key, base64url
-  const id = (await api('POST', 'accounts')).body.id;
+  const id = (await api('POST', 'accounts', { name: `live push ${Date.now()}` })).body.id;
   const subscription = { endpoint: 'https://push.invalid/live-test', keys: { p256dh: 'BKey', auth: 'Auth' } };
   assert.deepEqual(await api('POST', `accounts/${id}/subscriptions`, subscription), { status: 200, body: {} });
   const list = await api('POST', `accounts/${id}/items`, { items: [item('mleko')] });
-  assert.deepEqual(list, { status: 200, body: { items: [item('mleko')] } });
+  assert.deepEqual(list.body.items, [item('mleko')]);
 });

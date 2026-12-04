@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, rememberAccount, routeHash, startRoute } from '../../site/lib/route.js';
+import { openedAccounts, parseRoute, rememberAccount, routeHash, startRoute } from '../../site/lib/route.js';
 
 const id = '3fabc981ff';
 
@@ -27,14 +27,21 @@ test('anything else is the start page; a broken store name is the store choice',
   assert.deepEqual(parseRoute(`#${id}/zakupy/%E0%A4%A`), { page: 'stores', account: id });
 });
 
-test('opened accounts keep their first-opened order, without duplicates', () => {
-  assert.deepEqual(rememberAccount([], 'a'), ['a']);
-  assert.deepEqual(rememberAccount(['a', 'b'], 'a'), ['a', 'b']);
-  assert.deepEqual(rememberAccount(['a'], 'b'), ['a', 'b']);
+test('opened accounts keep their first-opened order and their latest name', () => {
+  assert.deepEqual(rememberAccount([], 'a', 'Dom'), [{ id: 'a', name: 'Dom' }]);
+  const two = [{ id: 'a', name: 'Dom' }, { id: 'b', name: null }];
+  assert.deepEqual(rememberAccount(two, 'b', 'Pimpki'), [{ id: 'a', name: 'Dom' }, { id: 'b', name: 'Pimpki' }]);
+  assert.deepEqual(rememberAccount(two, 'a', 'Dom'), two);
+});
+
+test('opened accounts stored as bare ids by older versions still read', () => {
+  assert.deepEqual(openedAccounts(['a', { id: 'b', name: 'B' }]), [{ id: 'a', name: null }, { id: 'b', name: 'B' }]);
+  assert.deepEqual(openedAccounts(null), []);
+  assert.deepEqual(openedAccounts('junk'), []);
 });
 
 test('the start page opens the only account, otherwise the account list', () => {
-  assert.deepEqual(startRoute([id]), { page: 'add', account: id });
+  assert.deepEqual(startRoute([{ id, name: 'Dom' }]), { page: 'add', account: id });
   assert.deepEqual(startRoute([]), { page: 'accounts' });
-  assert.deepEqual(startRoute([id, 'aaaaaaaaaa']), { page: 'accounts' });
+  assert.deepEqual(startRoute([{ id, name: null }, { id: 'aaaaaaaaaa', name: null }]), { page: 'accounts' });
 });

@@ -49,14 +49,17 @@ should look good on a PC too.
   account whose id it knows.
 - If the secret is missing, or the API rejects it, the site asks for it (*Podaj hasło*) before
   anything else.
-- **Account** = a random id of 10 hex characters, in the URL fragment:
-  `yellatstores.<account>.workers.dev/#3fabc981ff`. You share the link and bookmark it. There are
-  no account names, no list of accounts and no deleting (the Cloudflare dashboard if ever
-  needed).
+- **Account** (a list) = a random id of 10 hex characters, in the URL fragment:
+  `yellatstores.<account>.workers.dev/#3fabc981ff`, plus a **name** chosen when it's created
+  (e.g. *Pimpki*, at most 40 characters). Names are unique, compared normalised (*Pimpki* =
+  *pimpki*); a taken name gives *Lista o tej nazwie już istnieje*. You share the link and bookmark
+  it. There's no renaming in the app, no list of all accounts and no deleting (the Cloudflare
+  dashboard if ever needed).
 - An unknown account id shows *Nie znaleziono listy* and a link to the account list (`#listy`).
 
 **`localStorage`** holds only the secret, whether notifications are on for this phone, and the
-**opened accounts** (ids of accounts this phone has opened, in the order first opened). Nothing else
+**opened accounts** (id and name of each account this phone has opened, in the order first
+opened). Nothing else
 (in particular, not the last store).
 
 ### 2.2 Pages and URLs
@@ -64,7 +67,7 @@ should look good on a PC too.
 | URL fragment | Page |
 |--------------|------|
 | none | **Start**: with exactly one opened account, goes straight to it (replacing the history entry). Otherwise shows the account list (below). |
-| `#listy` | **Account list**: the opened accounts as big buttons (labelled with their ids), and a *Załóż listę* button that creates an account and goes to its link, to bookmark and send. Never jumps on its own. |
+| `#listy` | **Account list**: the opened accounts as big buttons (labelled with their names; the id for lists without one), and a *Nowa lista* form (name + *Załóż listę*) that creates an account and goes to its link, to bookmark and send. Never jumps on its own. |
 | `#<id>` | **Dodaj do listy** tab (the default). |
 | `#<id>/zakupy` | **Zrób zakupy** tab: the store choice. |
 | `#<id>/zakupy/<store>` | **Zrób zakupy**: shopping in that store (store name `encodeURIComponent`-ed). |

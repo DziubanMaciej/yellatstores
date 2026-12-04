@@ -145,7 +145,9 @@ database).
 ```sql
 CREATE TABLE accounts (
   id         TEXT PRIMARY KEY,  -- 10 random hex characters
-  created_at TEXT NOT NULL      -- ISO time
+  created_at TEXT NOT NULL,     -- ISO time
+  name       TEXT,              -- the list's name (0003; NULL for lists made before names)
+  name_key   TEXT UNIQUE        -- normalize(name): names are unique, compared normalised
 );
 
 CREATE TABLE items (
@@ -195,11 +197,11 @@ An item in requests and responses: `{ "name": "jabłka", "quantity": 5, "notes":
 
 | Request | Body | Does | Response |
 |---------|------|------|----------|
-| `POST /api/accounts` | — | Creates an account | `{ "id": "3fabc981ff" }` |
-| `GET /api/accounts/<id>/items` | — | | `{ "items": [item…] }` in list order |
-| `POST /api/accounts/<id>/items` | `{ "items": [item…] }` (already merged by the site) | Merges them into the list; *Dodano* notification | `{ "items": [item…] }` |
-| `DELETE /api/accounts/<id>/items/<name>` | — | Removes the item with that key (no error if gone) | `{ "items": [item…] }` |
-| `POST /api/accounts/<id>/shopping` | `{ "store": "Biedronka Hynka", "bought": [{ "name", "quantity" }…] }` | Subtracts; *Zakupy zrobione* notification | `{ "items": [item…] }` |
+| `POST /api/accounts` | `{ "name": "Pimpki" }` (1–40 characters) | Creates an account; `409` when the name is taken | `{ "id": "3fabc981ff", "name": "Pimpki" }` |
+| `GET /api/accounts/<id>/items` | — | | `{ "name": "Pimpki", "items": [item…] }` in list order |
+| `POST /api/accounts/<id>/items` | `{ "items": [item…] }` (already merged by the site) | Merges them into the list; *Dodano* notification | `{ "name", "items" }` |
+| `DELETE /api/accounts/<id>/items/<name>` | — | Removes the item with that key (no error if gone); *Usunięto* notification | `{ "name", "items" }` |
+| `POST /api/accounts/<id>/shopping` | `{ "store": "Biedronka Hynka", "bought": [{ "name", "quantity" }…] }` | Subtracts; *Zakupy zrobione* notification | `{ "name", "items" }` |
 | `GET /api/push-key` | — | | `{ "key": "<VAPID public key>" }` |
 | `POST /api/accounts/<id>/subscriptions` | a `PushSubscription` as JSON | Saves it for this account | `{}` |
 

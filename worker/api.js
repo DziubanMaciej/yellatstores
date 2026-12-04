@@ -3,7 +3,7 @@
 // Worker alive for the notifications after the response. send(subscription, message) is the
 // push sender (replaced in tests).
 
-import { accountExists, addItems, confirmShopping, createAccount, deleteItem, listItems, saveSubscription } from './db.js';
+import { accountExists, accountName, addItems, confirmShopping, createAccount, deleteItem, listItems, saveSubscription } from './db.js';
 import { normalize } from '../site/lib/normalize.js';
 import { addedMessage, notifyAccount, removedMessage, shoppingDoneMessage } from './notify.js';
 import { sendPush } from './push.js';
@@ -44,7 +44,8 @@ async function route(request, env, notify) {
   const parts = url.pathname.split('/').slice(2); // after "/api/"
   const method = request.method;
   if (parts.length === 1 && parts[0] === 'accounts' && method === 'POST') {
-    return { id: await newAccount(db) };
+    const { name } = await readBody(request, { name: isListName });
+    return { id: await newAccount(db, name.trim()), name: name.trim() };
   }
   if (parts.length === 1 && parts[0] === 'push-key' && method === 'GET') {
     return { key: env.VAPID_PUBLIC_KEY };
@@ -85,7 +86,8 @@ async function route(request, env, notify) {
   } else {
     throw new HttpError(404, 'not found');
   }
-  if (!(await accountExists(db, account))) {
+  const name = await accountName(db, account);
+  if (name === undefined) {
     throw new HttpError(404, 'no such account');
   }
   await change?.();
@@ -94,7 +96,7 @@ async function route(request, env, notify) {
   if (message !== null) {
     notify(account, message);
   }
-  return { items: list };
+  return { name, items: list };
 }
 
 // Constant-time comparison, so the secret can't be guessed from response times.
@@ -111,11 +113,13 @@ function authorized(request, secret) {
   return difference === 0;
 }
 
-async function newAccount(db) {
+async function newAccount(db, name) {
   for (let attempt = 0; ; attempt++) {
     const id = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('');
     if (!(await accountExists(db, id))) {
-      await createAccount(db, id);
+      if (!(await createAccount(db, id, name))) {
+        throw new HttpError(409, 'name taken');
+      }
       return id;
     }
     if (attempt === 2) {
@@ -150,6 +154,8 @@ function decodeName(text) {
 }
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
+const MAX_LIST_NAME = 40;
+const isListName = (value) => isText(value) && value.trim().length <= MAX_LIST_NAME;
 const isCount = (value) => Number.isSafeInteger(value) && value > 0;
 const isItemList = (value) =>
   Array.isArray(value) &&
